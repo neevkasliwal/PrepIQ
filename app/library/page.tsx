@@ -79,14 +79,24 @@ export default function LibraryPage() {
     setIsUploading(true);
     setUploadProgress(25);
 
+    // Auto-detect subject from filename
+    let detectedSubject = "sub-phy";
+    const lowerName = file.name.toLowerCase();
+    if (lowerName.includes("chem") || lowerName.includes("inorganic") || lowerName.includes("organic")) {
+      detectedSubject = "sub-chem";
+    } else if (lowerName.includes("math") || lowerName.includes("calc") || lowerName.includes("algebra")) {
+      detectedSubject = "sub-math";
+    } else if (lowerName.includes("phys") || lowerName.includes("mech") || lowerName.includes("optics")) {
+      detectedSubject = "sub-phy";
+    }
+
     try {
-      const uploadedDoc = await documentService.upload(file, selectedExamId, "sub-phy");
+      const uploadedDoc = await documentService.upload(file, selectedExamId, detectedSubject);
       setUploadProgress(100);
       setIsUploading(false);
       addDocument(uploadedDoc);
     } catch {
       // Domain-aware fallback if backend unavailable
-      const lowerName = file.name.toLowerCase();
       let fallbackChapters: ExtractedChapter[] = [];
 
       if (lowerName.includes("inorganic") || lowerName.includes("joshi") || lowerName.includes("cengage")) {

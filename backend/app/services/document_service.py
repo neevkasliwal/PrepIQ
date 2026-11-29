@@ -528,6 +528,16 @@ def upload_and_process_document(
     # 3. Process with PyMuPDF
     chapters = process_pdf_document(saved_path, clean_title)
 
+    # Auto-detect subject if indicated by title or filename
+    detected_sub = subject_id
+    lower_t = (clean_title + " " + filename).lower()
+    if any(k in lower_t for k in ["chem", "inorganic", "organic", "physical", "bonding", "reaction"]):
+        detected_sub = "sub-chem"
+    elif any(k in lower_t for k in ["math", "calculus", "algebra", "integral", "differential", "geometry", "tewani"]):
+        detected_sub = "sub-math"
+    elif any(k in lower_t for k in ["phys", "mechanics", "hc verma", "optics", "electrodynamics", "friction"]):
+        detected_sub = "sub-phy"
+
     # 4. Save to DB
     doc_entity = Document(
         id=doc_id,
@@ -541,9 +551,9 @@ def upload_and_process_document(
         status="COMPLETED",
         processing_progress=100,
         exam_id=exam_id,
-        subject_id=subject_id,
+        subject_id=detected_sub,
         extracted_chapters=chapters,
-        source_notes=f"Processed via PyMuPDF text pipeline ({file_size_mb})",
+        source_notes=f"Processed via PrepIQ Index & Syllabus Intelligence ({len(chapters)} Chapters, {file_size_mb})",
         is_demo_sample=False
     )
     db.add(doc_entity)
