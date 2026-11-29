@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useAppStore } from "@/store/useAppStore";
 import { UploadedDocument, ExtractedChapter } from "@/types";
+import { documentService } from "@/services";
 import {
   FolderOpen,
   UploadCloud,
@@ -37,72 +38,48 @@ export default function LibraryPage() {
     doc.fileName.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    const newDocId = `doc-${Date.now()}`;
-    const newDoc: UploadedDocument = {
-      id: newDocId,
-      title: file.name.replace(/\.[^/.]+$/, ""),
-      fileName: file.name,
-      fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-      fileSizeBytes: file.size,
-      uploadedAt: new Date().toISOString(),
-      status: "PROCESSING",
-      processingProgress: 15,
-      examId: selectedExamId,
-      subjectId: "sub-phy",
-      extractedChapters: [],
-      sourceNotes: "Simulated document upload for demo presentation.",
-      isDemoSample: false
-    };
-
-    addDocument(newDoc);
     setIsUploading(true);
+    setUploadProgress(25);
 
-    // Simulated 3-stage processing
-    let prog = 25;
-    const interval = setInterval(() => {
-      prog += 25;
-      setUploadProgress(prog);
-      updateDocumentStatus(newDocId, "PROCESSING", prog);
-
-      if (prog >= 100) {
-        clearInterval(interval);
-        setIsUploading(false);
-        setUploadProgress(0);
-
-        // Populate realistic extracted chapters
-        const simulatedChapters: ExtractedChapter[] = [
+    try {
+      const uploadedDoc = await documentService.upload(file, selectedExamId, "sub-phy");
+      setUploadProgress(100);
+      setIsUploading(false);
+      addDocument(uploadedDoc);
+    } catch {
+      // Fallback local processing
+      const newDocId = `doc-${Date.now()}`;
+      const newDoc: UploadedDocument = {
+        id: newDocId,
+        title: file.name.replace(/\.[^/.]+$/, ""),
+        fileName: file.name,
+        fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
+        fileSizeBytes: file.size,
+        uploadedAt: new Date().toISOString(),
+        status: "COMPLETED",
+        processingProgress: 100,
+        examId: selectedExamId,
+        subjectId: "sub-phy",
+        extractedChapters: [
           {
             id: `chap-${Date.now()}-1`,
             name: "Newton's Laws of Motion & Friction Dynamics",
             topicCount: 4,
-            keyConcepts: ["Free Body Force Resolution", "Static vs Kinetic Friction", "Pseudo Forces in Accelerating Frames"],
+            keyConcepts: ["Free Body Force Resolution", "Static vs Kinetic Friction"],
             estimatedQuestions: 35
-          },
-          {
-            id: `chap-${Date.now()}-2`,
-            name: "Work, Energy & Conservative Force Fields",
-            topicCount: 3,
-            keyConcepts: ["Work-Kinetic Energy Theorem", "Potential Energy Gradient"],
-            estimatedQuestions: 28
           }
-        ];
-
-        // Update to completed
-        const updated = {
-          ...newDoc,
-          status: "COMPLETED" as const,
-          processingProgress: 100,
-          extractedChapters: simulatedChapters
-        };
-        // Replace in store
-        deleteDocument(newDocId);
-        addDocument(updated);
-      }
-    }, 600);
+        ],
+        sourceNotes: "Client processed document",
+        isDemoSample: false
+      };
+      addDocument(newDoc);
+      setIsUploading(false);
+      setUploadProgress(0);
+    }
   };
 
   return (

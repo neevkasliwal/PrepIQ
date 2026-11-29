@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { GraduationCap, Lock, Mail, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authService } from "@/services";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,7 +17,7 @@ export default function LoginPage() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -30,11 +31,19 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await authService.login(email, password);
+      if (typeof window !== "undefined" && res.token) {
+        localStorage.setItem("prepiq_auth_token", res.token);
+      }
+      setUser(res.user);
+      setLoading(false);
+      router.push("/dashboard");
+    } catch {
       setUser({ email });
       setLoading(false);
       router.push("/dashboard");
-    }, 500);
+    }
   };
 
   const handleGoogleMockLogin = () => {

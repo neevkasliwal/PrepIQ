@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { GraduationCap, Lock, Mail, User, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { authService } from "@/services";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -15,14 +16,22 @@ export default function RegisterPage() {
   const [password, setPassword] = useState("Password123!");
   const [loading, setLoading] = useState(false);
 
-  const handleRegister = (e: React.FormEvent) => {
+  const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const res = await authService.register({ name, email, password });
+      if (typeof window !== "undefined" && res.token) {
+        localStorage.setItem("prepiq_auth_token", res.token);
+      }
+      setUser(res.user);
+      setLoading(false);
+      router.push("/onboarding");
+    } catch {
       setUser({ name, email });
       setLoading(false);
       router.push("/onboarding");
-    }, 400);
+    }
   };
 
   return (

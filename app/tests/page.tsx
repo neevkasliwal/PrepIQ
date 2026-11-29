@@ -8,6 +8,7 @@ import { CHAPTERS } from "@/mocks/chapters";
 import { SUBJECTS } from "@/mocks/subjects";
 import { OFFICIAL_PYQ_PAPERS, OfficialPYQPaper } from "@/mocks/previousYearPapers";
 import { Test, QuestionItem, ExamId } from "@/types";
+import { testService } from "@/services";
 import {
   FileText,
   Clock,
@@ -109,6 +110,7 @@ export default function TestsPage() {
     };
 
     addTest(newTest);
+    testService.createTest(newTest).catch(() => {});
     setIsBuilderOpen(false);
     router.push(`/tests/cbt/${newTestId}`);
   };

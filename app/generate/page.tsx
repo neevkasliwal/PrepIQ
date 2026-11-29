@@ -9,6 +9,7 @@ import { QuestionItem, Test } from "@/types";
 import { MathView } from "@/components/ui/math-view";
 import { synthesizeChapterQuestions } from "@/utils/chapterQuestionSynthesizer";
 import { getExamMarking } from "@/utils/scoringEngine";
+import { questionService } from "@/services";
 import {
   Sparkles,
   Zap,
@@ -126,29 +127,45 @@ function QuestionGeneratorContent() {
       });
     }, 200);
 
-    setTimeout(() => {
-      clearInterval(stepInterval);
-      setGenerationProgress(100);
-      setIsGenerating(false);
+    // Call real question generation service
+    questionService.generateQuestions({
+      examId: selectedExamId,
+      subjectId: selectedSubject,
+      chapterId: selectedChapter,
+      difficulty,
+      count: questionCount,
+      generationMode
+    }).then((res) => {
+      if (res && res.length > 0) {
+        clearInterval(stepInterval);
+        setGenerationProgress(100);
+        setIsGenerating(false);
+        setPreviewQuestions(res);
+      }
+    }).catch(() => {
+      // Fallback
+      setTimeout(() => {
+        clearInterval(stepInterval);
+        setGenerationProgress(100);
+        setIsGenerating(false);
 
-      // Find the name of the selected chapter
-      const currentChapObj = CHAPTERS.find((c) => c.id === selectedChapter);
-      const chapterTitle = currentChapObj ? currentChapObj.name : "Target Chapter";
+        const currentChapObj = CHAPTERS.find((c) => c.id === selectedChapter);
+        const chapterTitle = currentChapObj ? currentChapObj.name : "Target Chapter";
 
-      // Synthesize strictly from this chapter
-      const matched = synthesizeChapterQuestions(
-        selectedChapter,
-        chapterTitle,
-        selectedSubject,
-        selectedExamId,
-        questionCount,
-        difficulty as any,
-        pyqs,
-        generatedQuestions
-      );
+        const matched = synthesizeChapterQuestions(
+          selectedChapter,
+          chapterTitle,
+          selectedSubject,
+          selectedExamId,
+          questionCount,
+          difficulty as any,
+          pyqs,
+          generatedQuestions
+        );
 
-      setPreviewQuestions(matched);
-    }, 900);
+        setPreviewQuestions(matched);
+      }, 500);
+    });
   };
 
   const handleSelectOption = (questionId: string, optIndex: number) => {
