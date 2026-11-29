@@ -163,7 +163,9 @@ export const questionService = {
     examId: ExamId;
     subjectId: string;
     chapterId?: string;
+    chapterName?: string;
     topicId?: string;
+    topicName?: string;
     sourceDocumentId?: string;
     parentPyqId?: string;
     count: number;

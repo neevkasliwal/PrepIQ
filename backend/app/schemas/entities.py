@@ -162,7 +162,9 @@ class QuestionGenerateRequest(BaseModel):
     examId: str = "jee-main"
     subjectId: str = "sub-phy"
     chapterId: Optional[str] = "chap-lom"
+    chapterName: Optional[str] = None
     topicId: Optional[str] = None
+    topicName: Optional[str] = None
     difficulty: str = "MEDIUM"
     count: int = 5
     sourceDocumentId: Optional[str] = None
