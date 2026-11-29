@@ -39,9 +39,10 @@ export default function LibraryPage() {
     let active = true;
     documentService.getAll().then((backendDocs) => {
       if (active && backendDocs && backendDocs.length > 0) {
-        // Merge store documents with backend docs
+        // Merge store documents with backend docs (backend takes authoritative precedence)
+        const currentStoreDocs = useAppStore.getState().documents;
         const mergedMap = new Map<string, UploadedDocument>();
-        documents.forEach((d) => mergedMap.set(d.id, d));
+        currentStoreDocs.forEach((d) => mergedMap.set(d.id, d));
         backendDocs.forEach((d) => mergedMap.set(d.id, d));
         setDocuments(Array.from(mergedMap.values()));
       }
@@ -82,11 +83,31 @@ export default function LibraryPage() {
     // Auto-detect subject from filename
     let detectedSubject = "sub-phy";
     const lowerName = file.name.toLowerCase();
-    if (lowerName.includes("chem") || lowerName.includes("inorganic") || lowerName.includes("organic")) {
+    if (
+      lowerName.includes("chem") ||
+      lowerName.includes("inorganic") ||
+      lowerName.includes("organic") ||
+      lowerName.includes("bonding")
+    ) {
       detectedSubject = "sub-chem";
-    } else if (lowerName.includes("math") || lowerName.includes("calc") || lowerName.includes("algebra")) {
+    } else if (
+      lowerName.includes("math") ||
+      lowerName.includes("calc") ||
+      lowerName.includes("algebra") ||
+      lowerName.includes("vector") ||
+      lowerName.includes("geometry") ||
+      lowerName.includes("3d") ||
+      lowerName.includes("trig") ||
+      lowerName.includes("coordinate") ||
+      lowerName.includes("tewani")
+    ) {
       detectedSubject = "sub-math";
-    } else if (lowerName.includes("phys") || lowerName.includes("mech") || lowerName.includes("optics")) {
+    } else if (
+      lowerName.includes("phys") ||
+      lowerName.includes("mech") ||
+      lowerName.includes("optics") ||
+      lowerName.includes("verma")
+    ) {
       detectedSubject = "sub-phy";
     }
 

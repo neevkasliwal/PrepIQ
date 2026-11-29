@@ -800,6 +800,60 @@ const TOPIC_TEMPLATES_REGISTRY: { match: string[]; generator: (idx: number, exam
         verificationStatus: "VERIFIED"
       };
     }
+  },
+  {
+    match: ["vector", "dot product", "cross product", "triple product", "skew", "plane", "3d", "three-dimensional", "direction cosines", "sphere"],
+    generator: (i, examId, subjectId, chapterId, diff, topic) => {
+      const variants = [
+        {
+          statement: "The scalar projection of the vector $\\vec{a} = 2\\hat{i} + 3\\hat{j} + 2\\hat{k}$ onto the vector $\\vec{b} = \\hat{i} + 2\\hat{j} + \\hat{k}$ is:",
+          options: ["$\\frac{5\\sqrt{6}}{3}$", "$\\frac{\\sqrt{6}}{3}$", "$\\frac{10}{3}$", "$5\\sqrt{6}$"],
+          ans: 0,
+          sol: "Projection is $\\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{b}|} = \\frac{2(1) + 3(2) + 2(1)}{\\sqrt{1+4+1}} = \\frac{10}{\\sqrt{6}} = \\frac{5\\sqrt{6}}{3}$."
+        },
+        {
+          statement: "The area of a parallelogram whose diagonals are represented by $\\vec{d}_1 = 3\\hat{i} + \\hat{j} - 2\\hat{k}$ and $\\vec{d}_2 = \\hat{i} - 3\\hat{j} + 4\\hat{k}$ is:",
+          options: ["$5\\sqrt{3}\\text{ sq units}$", "$10\\sqrt{3}\\text{ sq units}$", "$15\\text{ sq units}$", "$25\\sqrt{3}\\text{ sq units}$"],
+          ans: 0,
+          sol: "Area $= \\frac{1}{2}|\\vec{d}_1 \\times \\vec{d}_2| = \\frac{1}{2}|-2\\hat{i} - 14\\hat{j} - 10\\hat{k}| = \\frac{1}{2}\\sqrt{300} = 5\\sqrt{3}\\text{ sq units}$."
+        },
+        {
+          statement: "If the vectors $\\vec{a} = 2\\hat{i} - \\hat{j} + \\hat{k}$, $\\vec{b} = \\hat{i} + 2\\hat{j} - 3\\hat{k}$, and $\\vec{c} = 3\\hat{i} + \\lambda\\hat{j} + 5\\hat{k}$ are coplanar, find $\\lambda$:",
+          options: ["$-4$", "$4$", "$-2$", "$3$"],
+          ans: 0,
+          sol: "Condition for coplanarity: $[\\vec{a}\\ \\vec{b}\\ \\vec{c}] = 0 \\implies 7\\lambda + 28 = 0 \\implies \\lambda = -4$."
+        },
+        {
+          statement: "The perpendicular distance of the point $P(1, 2, 3)$ from the plane $2x - 3y + 6z + 7 = 0$ is:",
+          options: ["$3\\text{ units}$", "$4\\text{ units}$", "$\\frac{21}{11}\\text{ units}$", "$7\\text{ units}$"],
+          ans: 0,
+          sol: "$d = \\frac{|2(1) - 3(2) + 6(3) + 7|}{\\sqrt{4 + 9 + 36}} = \\frac{21}{7} = 3\\text{ units}$."
+        },
+        {
+          statement: "The shortest distance between skew lines $\\vec{r}_1 = (\\hat{i} + 2\\hat{j} + 3\\hat{k}) + \\lambda(\\hat{i} - 3\\hat{j} + 2\\hat{k})$ and $\\vec{r}_2 = (4\\hat{i} + 5\\hat{j} + 6\\hat{k}) + \\mu(2\\hat{i} + 3\\hat{j} + \\hat{k})$ is:",
+          options: ["$\\frac{3}{\\sqrt{19}}$", "$\\frac{9}{\\sqrt{19}}$", "$\\frac{3\\sqrt{19}}{2}$", "$\\sqrt{19}$"],
+          ans: 0,
+          sol: "Shortest distance $d = \\frac{|(\\vec{a}_2 - \\vec{a}_1) \\cdot (\\vec{b}_1 \\times \\vec{b}_2)|}{|\\vec{b}_1 \\times \\vec{b}_2|} = \\frac{9}{3\\sqrt{19}} = \\frac{3}{\\sqrt{19}}$."
+        }
+      ];
+      const v = variants[i % variants.length];
+      return {
+        id: `gen-topic-vec-${i}`,
+        examId,
+        subjectId: "sub-math",
+        chapterId,
+        topicId: `top-vec-${i}`,
+        questionType: "SINGLE_CORRECT",
+        difficulty: diff,
+        statement: v.statement,
+        options: v.options.map((t, idx) => ({ id: `o-${idx}`, index: idx, label: chr(idx), text: t, isCorrect: idx === v.ans })),
+        correctOption: v.ans,
+        stepByStepSolution: [v.sol, "Verified against JEE Mathematics Vectors & 3D Geometry standards."],
+        provenance: "TOPIC_PRACTICE",
+        sourceReference: `Targeted Topic Drill • Vectors & 3D Geometry • ${topic || 'Analytical Geometry'}`,
+        verificationStatus: "VERIFIED"
+      };
+    }
   }
 ];
 

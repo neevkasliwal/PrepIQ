@@ -405,6 +405,115 @@ TOPIC_QUESTION_TEMPLATES = [
             "At STP, 1 mole of $O_2$ occupies $22.4\\text{ L}$ (or $22.7\\text{ L}$ IUPAC).",
             "Volume Strength $= 11.2 \\times \\text{Molarity}$. Therefore, $\\text{Molarity} = \\frac{\\text{Volume Strength}}{11.2} = \\frac{10}{11.2} \\approx 0.89\\text{ M}$."
         ]
+    },
+
+    # ---------------- MATHEMATICS: VECTORS & 3D GEOMETRY ----------------
+    {
+        "keywords": ["vector", "coplanar", "linear independence", "direction cosines", "collinear"],
+        "chapter_match": "vector",
+        "topic": "Vector Components & Linear Independence",
+        "statement": "If the three vectors $\\vec{a} = 2\\hat{i} - \\hat{j} + \\hat{k}$, $\\vec{b} = \\hat{i} + 2\\hat{j} - 3\\hat{k}$, and $\\vec{c} = 3\\hat{i} + \\lambda\\hat{j} + 5\\hat{k}$ are coplanar, then the scalar parameter $\\lambda$ must be:",
+        "statementLatex": "Vectors $\\vec{a}=2\\hat{i}-\\hat{j}+\\hat{k}, \\vec{b}=\\hat{i}+2\\hat{j}-3\\hat{k}, \\vec{c}=3\\hat{i}+\\lambda\\hat{j}+5\\hat{k}$ are coplanar. Find $\\lambda$:",
+        "options": ["$-4$", "$4$", "$-2$", "$3$"],
+        "correctOption": 0,
+        "solution": [
+            "For three vectors to be coplanar, their scalar triple product must vanish: $[\\vec{a}\\ \\vec{b}\\ \\vec{c}] = 0$.",
+            "Evaluating the determinant: $\\begin{vmatrix} 2 & -1 & 1 \\\\ 1 & 2 & -3 \\\\ 3 & \\lambda & 5 \\end{vmatrix} = 2(10 + 3\\lambda) + 1(5 + 9) + 1(\\lambda - 6) = 0$.",
+            "Simplifying: $20 + 6\\lambda + 14 + \\lambda - 6 = 7\\lambda + 28 = 0 \\implies \\lambda = -4$."
+        ]
+    },
+    {
+        "keywords": ["dot product", "scalar product", "projection", "orthogonality", "angle between vectors"],
+        "chapter_match": "dot",
+        "topic": "Dot (Scalar) Product & Projections",
+        "statement": "The scalar projection of the vector $\\vec{a} = 2\\hat{i} + 3\\hat{j} + 2\\hat{k}$ onto the vector $\\vec{b} = \\hat{i} + 2\\hat{j} + \\hat{k}$ is:",
+        "statementLatex": "Find the projection of $\\vec{a} = 2\\hat{i} + 3\\hat{j} + 2\\hat{k}$ on $\\vec{b} = \\hat{i} + 2\\hat{j} + \\hat{k}$:",
+        "options": ["$\\frac{5\\sqrt{6}}{3}$", "$\\frac{\\sqrt{6}}{3}$", "$\\frac{10}{3}$", "$5\\sqrt{6}$"],
+        "correctOption": 0,
+        "solution": [
+            "The scalar projection of $\\vec{a}$ onto $\\vec{b}$ is given by $\\text{Proj}_{\\vec{b}}(\\vec{a}) = \\frac{\\vec{a} \\cdot \\vec{b}}{|\\vec{b}|}$.",
+            "Compute dot product: $\\vec{a} \\cdot \\vec{b} = 2(1) + 3(2) + 2(1) = 2 + 6 + 2 = 10$.",
+            "Compute magnitude: $|\\vec{b}| = \\sqrt{1^2 + 2^2 + 1^2} = \\sqrt{6}$.",
+            "Rationalizing: $\\frac{10}{\\sqrt{6}} = \\frac{10\\sqrt{6}}{6} = \\frac{5\\sqrt{6}}{3}$."
+        ]
+    },
+    {
+        "keywords": ["cross product", "vector product", "area of triangle", "area of parallelogram", "lagrange"],
+        "chapter_match": "cross",
+        "topic": "Vector (Cross) Product & Geometric Applications",
+        "statement": "The area of a parallelogram whose diagonals are given by the vectors $\\vec{d}_1 = 3\\hat{i} + \\hat{j} - 2\\hat{k}$ and $\\vec{d}_2 = \\hat{i} - 3\\hat{j} + 4\\hat{k}$ is:",
+        "statementLatex": "Find the area of the parallelogram with diagonals $\\vec{d}_1 = 3\\hat{i} + \\hat{j} - 2\\hat{k}$ and $\\vec{d}_2 = \\hat{i} - 3\\hat{j} + 4\\hat{k}$:",
+        "options": ["$5\\sqrt{3}\\text{ sq units}$", "$10\\sqrt{3}\\text{ sq units}$", "$15\\text{ sq units}$", "$25\\sqrt{3}\\text{ sq units}$"],
+        "correctOption": 0,
+        "solution": [
+            "The area of a parallelogram in terms of its diagonals is $\\text{Area} = \\frac{1}{2} |\\vec{d}_1 \\times \\vec{d}_2|$.",
+            "Compute cross product: $\\vec{d}_1 \\times \\vec{d}_2 = \\begin{vmatrix} \\hat{i} & \\hat{j} & \\hat{k} \\\\ 3 & 1 & -2 \\\\ 1 & -3 & 4 \\end{vmatrix} = \\hat{i}(4 - 6) - \\hat{j}(12 + 2) + \\hat{k}(-9 - 1) = -2\\hat{i} - 14\\hat{j} - 10\\hat{k}$.",
+            "Magnitude: $|\\vec{d}_1 \\times \\vec{d}_2| = \\sqrt{(-2)^2 + (-14)^2 + (-10)^2} = \\sqrt{4 + 196 + 100} = \\sqrt{300} = 10\\sqrt{3}$.",
+            "Area $= \\frac{1}{2}(10\\sqrt{3}) = 5\\sqrt{3}\\text{ sq units}$."
+        ]
+    },
+    {
+        "keywords": ["triple product", "box product", "volume of parallelepiped", "tetrahedron"],
+        "chapter_match": "triple",
+        "topic": "Scalar & Vector Triple Products",
+        "statement": "If $\\vec{a}, \\vec{b}, \\vec{c}$ are three non-coplanar vectors, then the ratio $\\frac{[\\vec{a} + \\vec{b}\\quad \\vec{b} + \\vec{c}\\quad \\vec{c} + \\vec{a}]}{[\\vec{a}\\quad \\vec{b}\\quad \\vec{c}]}$ is equal to:",
+        "statementLatex": "Evaluate $\\frac{[\\vec{a} + \\vec{b}\\quad \\vec{b} + \\vec{c}\\quad \\vec{c} + \\vec{a}]}{[\\vec{a}\\quad \\vec{b}\\quad \\vec{c}]}$ for non-coplanar vectors:",
+        "options": ["$2$", "$0$", "$1$", "$4$"],
+        "correctOption": 0,
+        "solution": [
+            "Expand using scalar triple product properties: $[\\vec{a}+\\vec{b}\\quad \\vec{b}+\\vec{c}\\quad \\vec{c}+\\vec{a}] = (\\vec{a}+\\vec{b}) \\cdot [(\\vec{b}+\\vec{c}) \\times (\\vec{c}+\\vec{a})]$.",
+            "Since $(\\vec{b}+\\vec{c}) \\times (\\vec{c}+\\vec{a}) = \\vec{b}\\times\\vec{c} + \\vec{b}\\times\\vec{a} + \\vec{c}\\times\\vec{c} + \\vec{c}\\times\\vec{a} = \\vec{b}\\times\\vec{c} - \\vec{a}\\times\\vec{b} + \\vec{c}\\times\\vec{a}$.",
+            "Taking dot product with $(\\vec{a}+\\vec{b})$ leaves only terms with distinct vectors: $[\\vec{a}\\ \\vec{b}\\ \\vec{c}] + [\\vec{b}\\ \\vec{c}\\ \\vec{a}] = 2[\\vec{a}\\ \\vec{b}\\ \\vec{c}]$.",
+            "Dividing by $[\\vec{a}\\ \\vec{b}\\ \\vec{c}]$ yields exactly $2$."
+        ]
+    },
+    {
+        "keywords": ["skew lines", "shortest distance", "foot of perpendicular", "cartesian line", "straight line"],
+        "chapter_match": "line",
+        "topic": "Straight Lines in 3D & Skew Lines",
+        "statement": "The shortest distance between the two skew lines $\\vec{r}_1 = (\\hat{i} + 2\\hat{j} + 3\\hat{k}) + \\lambda(\\hat{i} - 3\\hat{j} + 2\\hat{k})$ and $\\vec{r}_2 = (4\\hat{i} + 5\\hat{j} + 6\\hat{k}) + \\mu(2\\hat{i} + 3\\hat{j} + \\hat{k})$ is:",
+        "statementLatex": "Find the shortest distance between skew lines $\\vec{r}_1 = (\\hat{i}+2\\hat{j}+3\\hat{k})+\\lambda(\\hat{i}-3\\hat{j}+2\\hat{k})$ and $\\vec{r}_2 = (4\\hat{i}+5\\hat{j}+6\\hat{k})+\\mu(2\\hat{i}+3\\hat{j}+\\hat{k})$:",
+        "options": ["$\\frac{3}{\\sqrt{19}}$", "$\\frac{9}{\\sqrt{19}}$", "$\\frac{3\\sqrt{19}}{2}$", "$\\sqrt{19}$"],
+        "correctOption": 0,
+        "solution": [
+            "Formula for shortest distance between skew lines: $d = \\frac{|(\\vec{a}_2 - \\vec{a}_1) \\cdot (\\vec{b}_1 \\times \\vec{b}_2)|}{|\\vec{b}_1 \\times \\vec{b}_2|}$.",
+            "Here $\\vec{a}_2 - \\vec{a}_1 = (4-1)\\hat{i} + (5-2)\\hat{j} + (6-3)\\hat{k} = 3\\hat{i} + 3\\hat{j} + 3\\hat{k}$.",
+            "$\\vec{b}_1 \\times \\vec{b}_2 = \\begin{vmatrix} \\hat{i} & \\hat{j} & \\hat{k} \\\\ 1 & -3 & 2 \\\\ 2 & 3 & 1 \\end{vmatrix} = -9\\hat{i} + 3\\hat{j} + 9\\hat{k}$.",
+            "Dot product: $3(-9) + 3(3) + 3(9) = -27 + 9 + 27 = 9$.",
+            "Magnitude: $|\\vec{b}_1 \\times \\vec{b}_2| = \\sqrt{(-9)^2 + 3^2 + 9^2} = \\sqrt{81 + 9 + 81} = \\sqrt{171} = 3\\sqrt{19}$.",
+            "Distance: $d = \\frac{9}{3\\sqrt{19}} = \\frac{3}{\\sqrt{19}}$."
+        ]
+    },
+    {
+        "keywords": ["plane", "distance from point to plane", "intercept form", "normal vector"],
+        "chapter_match": "plane",
+        "topic": "Planes in Three-Dimensional Space",
+        "statement": "The perpendicular distance of the point $P(1, 2, 3)$ from the plane $2x - 3y + 6z + 7 = 0$ is:",
+        "statementLatex": "Perpendicular distance from $P(1, 2, 3)$ to plane $2x - 3y + 6z + 7 = 0$ is:",
+        "options": ["$3\\text{ units}$", "$4\\text{ units}$", "$\\frac{21}{11}\\text{ units}$", "$7\\text{ units}$"],
+        "correctOption": 0,
+        "solution": [
+            "The perpendicular distance from $(x_1, y_1, z_1)$ to $Ax + By + Cz + D = 0$ is $d = \\frac{|Ax_1 + By_1 + Cz_1 + D|}{\\sqrt{A^2 + B^2 + C^2}}$.",
+            "Substitute coordinates: $|2(1) - 3(2) + 6(3) + 7| = |2 - 6 + 18 + 7| = |21| = 21$.",
+            "Normal magnitude: $\\sqrt{2^2 + (-3)^2 + 6^2} = \\sqrt{4 + 9 + 36} = \\sqrt{49} = 7$.",
+            "Distance $d = \\frac{21}{7} = 3\\text{ units}$."
+        ]
+    },
+    {
+        "keywords": ["line-plane", "sphere", "angle between line and plane", "coplanarity of lines"],
+        "chapter_match": "sphere",
+        "topic": "Line-Plane Intersections & Spheres in 3D",
+        "statement": "The acute angle $\\theta$ between the straight line $\\frac{x-1}{2} = \\frac{y-2}{1} = \\frac{z-3}{-2}$ and the plane $x + y + 4 = 0$ is:",
+        "statementLatex": "Find angle $\\theta$ between line $\\frac{x-1}{2}=\\frac{y-2}{1}=\\frac{z-3}{-2}$ and plane $x+y+4=0$:",
+        "options": ["$45^\\circ$ ($\\pi/4$)", "$30^\\circ$ ($\\pi/6$)", "$60^\\circ$ ($\\pi/3$)", "$90^\\circ$ ($\\pi/2$)"],
+        "correctOption": 0,
+        "solution": [
+            "For angle between a line with direction $\\vec{b}$ and a plane with normal $\\vec{n}$, $\\sin\\theta = \\frac{|\\vec{b} \\cdot \\vec{n}|}{|\\vec{b}||\\vec{n}|}$.",
+            "Here $\\vec{b} = 2\\hat{i} + \\hat{j} - 2\\hat{k}$ with $|\\vec{b}| = \\sqrt{4+1+4} = 3$.",
+            "Normal vector $\\vec{n} = \\hat{i} + \\hat{j} + 0\\hat{k}$ with $|\\vec{n}| = \\sqrt{1^2 + 1^2} = \\sqrt{2}$.",
+            "Dot product: $|\\vec{b} \\cdot \\vec{n}| = |2(1) + 1(1) + (-2)(0)| = 3$.",
+            "Thus $\\sin\\theta = \\frac{3}{3\\sqrt{2}} = \\frac{1}{\\sqrt{2}} \\implies \\theta = 45^\\circ$."
+        ]
     }
 ]
 

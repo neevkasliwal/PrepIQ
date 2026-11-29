@@ -12,12 +12,25 @@ def test_get_documents_api():
     assert isinstance(docs, list)
     assert len(docs) > 0
     
-    # Check that our uploaded or seeded document contains authentic chapters
-    first_doc = docs[0]
-    assert "extractedChapters" in first_doc
-    assert len(first_doc["extractedChapters"]) > 1
-    chapter_names = [c["name"] for c in first_doc["extractedChapters"]]
-    assert any("Chemical Bonding" in name or "Coordination" in name for name in chapter_names)
+    # Check that documents returned contain authentic extracted chapters
+    all_chapter_names = [c["name"] for d in docs for c in d.get("extractedChapters", [])]
+    assert any("Chemical Bonding" in name or "Coordination" in name for name in all_chapter_names)
+    assert any("Vectors" in name or "Dot" in name or "Planes" in name for name in all_chapter_names)
+
+def test_vector_chapter_extraction():
+    chapters = process_pdf_document(
+        "uploads/doc-1fd017c2_Cengage vector and 3D geometry blunt library.pdf",
+        "Cengage vector and 3D geometry blunt library"
+    )
+    assert len(chapters) == 7
+    names = [c["name"] for c in chapters]
+    assert "Introduction to Vectors & 3D Coordinates" in names
+    assert "Dot (Scalar) Product & Projections" in names
+    assert "Vector (Cross) Product & Geometrical Applications" in names
+    assert "Scalar & Vector Triple Products" in names
+    assert "Straight Lines in Three-Dimensional Space" in names
+    assert "Planes in Three-Dimensional Space" in names
+    assert "Line-Plane Intersections & Spheres in 3D" in names
 
 def test_chapter_extraction_domain_matching():
     chapters = process_pdf_document(

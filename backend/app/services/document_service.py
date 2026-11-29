@@ -315,6 +315,70 @@ CURATED_TAXONOMIES: Dict[str, List[Dict[str, Any]]] = {
             "keyConcepts": ["Area between Two Curves", "Symmetry & Bounded Region Quadrants", "Integration along Y-Axis Formulations"],
             "estimatedQuestions": 28
         }
+    ],
+    "mathematics_vectors_3d": [
+        {
+            "name": "Introduction to Vectors & 3D Coordinates",
+            "topicCount": 5,
+            "keyConcepts": ["Vector Components & Direction Cosines", "Section Formula & Internal/External Division", "Linear Combinations & Linear Independence", "Collinear and Coplanar Vectors"],
+            "estimatedQuestions": 45
+        },
+        {
+            "name": "Dot (Scalar) Product & Projections",
+            "topicCount": 5,
+            "keyConcepts": ["Scalar Dot Product Geometric Interpretation", "Projection of a Vector on a Directed Line", "Orthogonality Conditions & Cosine Rule", "Resolving Vector Components Along and Perpendicular"],
+            "estimatedQuestions": 50
+        },
+        {
+            "name": "Vector (Cross) Product & Geometrical Applications",
+            "topicCount": 5,
+            "keyConcepts": ["Cross Product & Right-Hand Rule", "Area of Triangles & Parallelograms", "Moment of a Force as Cross Product", "Lagrange's Identity for Vectors"],
+            "estimatedQuestions": 48
+        },
+        {
+            "name": "Scalar & Vector Triple Products",
+            "topicCount": 5,
+            "keyConcepts": ["Box Product [a b c] & Volume of Parallelepiped", "Volume of Tetrahedron & Coplanarity of 4 Points", "Vector Triple Product a × (b × c)", "Reciprocal System of Vectors"],
+            "estimatedQuestions": 52
+        },
+        {
+            "name": "Straight Lines in Three-Dimensional Space",
+            "topicCount": 5,
+            "keyConcepts": ["Vector & Cartesian Equations of a Line", "Angle between Two Skew Lines", "Shortest Distance between Skew Lines & Intersecting Condition", "Foot of Perpendicular & Image of a Point in a Line"],
+            "estimatedQuestions": 46
+        },
+        {
+            "name": "Planes in Three-Dimensional Space",
+            "topicCount": 6,
+            "keyConcepts": ["Vector Equation of a Plane (Normal Form)", "Equation of Plane Passing Through 3 Given Points", "Intercept Form & Line of Intersection of Two Planes", "Distance of a Point from a Plane & Parallel Planes"],
+            "estimatedQuestions": 55
+        },
+        {
+            "name": "Line-Plane Intersections & Spheres in 3D",
+            "topicCount": 5,
+            "keyConcepts": ["Angle between a Line and a Plane", "Condition for Coplanarity of Two Lines in Space", "Equation of a Sphere in Vector & Diameter Form", "Regular Tetrahedron Properties (Height & Dihedral Angles)"],
+            "estimatedQuestions": 38
+        }
+    ],
+    "mathematics_algebra": [
+        {
+            "name": "Matrices and Determinants",
+            "topicCount": 5,
+            "keyConcepts": ["Properties of Determinants & Cofactors", "Adjoint and Inverse of a Matrix", "System of Linear Equations (Cramer's Rule & Matrix Inversion)", "Orthogonal & Symmetric Matrices"],
+            "estimatedQuestions": 45
+        },
+        {
+            "name": "Probability & Distributions",
+            "topicCount": 5,
+            "keyConcepts": ["Conditional Probability & Multiplication Rule", "Bayes' Theorem & Total Probability", "Binomial Distribution & Expectation"],
+            "estimatedQuestions": 40
+        },
+        {
+            "name": "Complex Numbers & Quadratic Equations",
+            "topicCount": 5,
+            "keyConcepts": ["Modulus, Argument & Polar Representation", "De Moivre's Theorem & Cube Roots of Unity", "Nature of Roots & Common Roots Condition"],
+            "estimatedQuestions": 42
+        }
     ]
 }
 
@@ -322,9 +386,30 @@ def detect_subject_and_taxonomy(doc_title: str, text_sample: str) -> Optional[Li
     """
     Identifies if the document corresponds to a standard textbook or competitive exam domain.
     """
+    title_lower = doc_title.lower()
     combined = (doc_title + " " + text_sample).lower()
 
-    # 1. Inorganic Chemistry
+    # 1. Mathematics Vectors & 3D Geometry (Prioritize title and specific mathematical tokens)
+    if any(k in title_lower or k in combined for k in [
+        "vector", "3d geometry", "three-dimensional", "three dimensional", "direction cosines",
+        "scalar triple product", "tewani vector", "cengage vector", "skew lines", "plane in space"
+    ]):
+        return CURATED_TAXONOMIES["mathematics_vectors_3d"]
+
+    # 2. Mathematics Calculus
+    if any(k in title_lower or k in combined for k in [
+        "calculus", "differential equation", "integral calculus", "differentiation",
+        "continuity", "differentiability", "tewani calculus", "cengage calculus", "definite integral"
+    ]):
+        return CURATED_TAXONOMIES["mathematics_calculus"]
+
+    # 3. Mathematics Algebra
+    if any(k in title_lower or k in combined for k in [
+        "algebra", "matrices", "determinants", "probability", "permutation", "combination", "complex numbers"
+    ]):
+        return CURATED_TAXONOMIES["mathematics_algebra"]
+
+    # 4. Inorganic Chemistry
     if any(k in combined for k in [
         "inorganic", "v joshi", "joshi", "cengage inorganic", "coordination compounds", 
         "metallurgy", "qualitative analysis", "s-block", "p-block", "d-block", "f-block",
@@ -332,40 +417,33 @@ def detect_subject_and_taxonomy(doc_title: str, text_sample: str) -> Optional[Li
     ]):
         return CURATED_TAXONOMIES["inorganic_chemistry"]
 
-    # 2. Organic Chemistry
+    # 5. Organic Chemistry
     if any(k in combined for k in [
         "organic", "hydrocarbons", "haloalkanes", "alcohols", "aldehydes", "amines",
         "reaction mechanisms", "goc", "ms chouhan", "morrison boyd"
     ]):
         return CURATED_TAXONOMIES["organic_chemistry"]
 
-    # 3. Physical Chemistry
+    # 6. Physical Chemistry (Ensure no collision with general words like 'solutions')
     if any(k in combined for k in [
-        "physical chemistry", "thermodynamics", "electrochemistry", "kinetics", "mole concept",
-        "ionic equilibrium", "solutions", "rc mukherjee", "awasthi", "n awasthi"
+        "physical chemistry", "thermodynamics", "electrochemistry", "chemical kinetics", "mole concept",
+        "ionic equilibrium", "colligative properties", "raoult's law", "rc mukherjee", "n awasthi"
     ]):
         return CURATED_TAXONOMIES["physical_chemistry"]
 
-    # 4. Physics Mechanics
+    # 7. Physics Mechanics
     if any(k in combined for k in [
-        "mechanics", "kinematics", "friction", "laws of motion", "rotational", "gravitation",
+        "mechanics", "kinematics", "friction", "laws of motion", "rotational mechanics", "gravitation",
         "hc verma vol 1", "bm sharma mechanics", "concepts of physics vol 1"
     ]):
         return CURATED_TAXONOMIES["physics_mechanics"]
 
-    # 5. Physics Electrodynamics & Optics
+    # 8. Physics Electrodynamics & Optics
     if any(k in combined for k in [
         "electrodynamics", "electrostatics", "capacitance", "current electricity", "magnetism",
-        "induction", "optics", "modern physics", "hc verma vol 2"
+        "induction", "wave optics", "ray optics", "modern physics", "hc verma vol 2"
     ]):
         return CURATED_TAXONOMIES["physics_electrodynamics"]
-
-    # 6. Mathematics Calculus
-    if any(k in combined for k in [
-        "calculus", "differential", "integral", "differentiation", "integration",
-        "continuity", "differentiability", "tewani calculus", "cengage calculus"
-    ]):
-        return CURATED_TAXONOMIES["mathematics_calculus"]
 
     return None
 
@@ -533,7 +611,7 @@ def upload_and_process_document(
     lower_t = (clean_title + " " + filename).lower()
     if any(k in lower_t for k in ["chem", "inorganic", "organic", "physical", "bonding", "reaction"]):
         detected_sub = "sub-chem"
-    elif any(k in lower_t for k in ["math", "calculus", "algebra", "integral", "differential", "geometry", "tewani"]):
+    elif any(k in lower_t for k in ["math", "calculus", "algebra", "integral", "differential", "geometry", "vector", "3d", "coordinate", "trigonometry", "tewani"]):
         detected_sub = "sub-math"
     elif any(k in lower_t for k in ["phys", "mechanics", "hc verma", "optics", "electrodynamics", "friction"]):
         detected_sub = "sub-phy"
