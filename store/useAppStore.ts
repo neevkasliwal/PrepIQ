@@ -44,6 +44,7 @@ interface AppState {
   // Documents
   documents: UploadedDocument[];
   addDocument: (doc: UploadedDocument) => void;
+  setDocuments: (docs: UploadedDocument[]) => void;
   updateDocumentStatus: (id: string, status: UploadedDocument["status"], progress?: number) => void;
   deleteDocument: (id: string) => void;
 
@@ -104,8 +105,9 @@ export const useAppStore = create<AppState>()(
       documents: MOCK_DOCUMENTS,
       addDocument: (doc) =>
         set((state) => ({
-          documents: [doc, ...state.documents],
+          documents: [doc, ...state.documents.filter((d) => d.id !== doc.id)],
         })),
+      setDocuments: (docs) => set({ documents: docs }),
 
       updateDocumentStatus: (id, status, progress = 100) =>
         set((state) => ({
