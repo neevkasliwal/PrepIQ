@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import Link from "next/link";
 import { useAppStore } from "@/store/useAppStore";
 import { UploadedDocument, ExtractedChapter } from "@/types";
@@ -32,6 +32,14 @@ export default function LibraryPage() {
   const [selectedDoc, setSelectedDoc] = useState<UploadedDocument | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleTriggerUpload = () => {
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+      fileInputRef.current.click();
+    }
+  };
 
   const filteredDocs = documents.filter((doc) =>
     doc.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -99,8 +107,9 @@ export default function LibraryPage() {
         </div>
 
         {/* Upload Trigger */}
-        <div className="relative">
+        <div>
           <input
+            ref={fileInputRef}
             type="file"
             accept=".pdf,.doc,.docx"
             id="file-upload"
@@ -108,18 +117,15 @@ export default function LibraryPage() {
             className="hidden"
             disabled={isUploading}
           />
-          <label htmlFor="file-upload">
-            <Button
-              asChild
-              disabled={isUploading}
-              className="gap-2 cursor-pointer shadow-sm text-xs h-9"
-            >
-              <span>
-                <UploadCloud className="w-4 h-4" />
-                <span>{isUploading ? `Extracting (${uploadProgress}%)...` : "Upload PDF Study Material"}</span>
-              </span>
-            </Button>
-          </label>
+          <Button
+            type="button"
+            onClick={handleTriggerUpload}
+            disabled={isUploading}
+            className="gap-2 cursor-pointer shadow-sm text-xs h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+          >
+            <UploadCloud className="w-4 h-4" />
+            <span>{isUploading ? `Extracting (${uploadProgress}%)...` : "Upload PDF Study Material"}</span>
+          </Button>
         </div>
       </div>
 
