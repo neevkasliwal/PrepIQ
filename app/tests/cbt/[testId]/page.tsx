@@ -10,6 +10,7 @@ import { OFFICIAL_PYQ_PAPERS } from "@/mocks/previousYearPapers";
 import { Test, QuestionItem, QuestionState, QuestionResponse, TestAttempt } from "@/types";
 import { MathView } from "@/components/ui/math-view";
 import { getExamMarking } from "@/utils/scoringEngine";
+import { attemptService } from "@/services";
 import {
   Clock,
   CheckCircle2,
@@ -326,6 +327,7 @@ export default function CBTExamPage() {
     };
 
     saveTestAttempt(newAttempt);
+    attemptService.submitAttempt(newAttempt.id, { responses: evaluatedResponses }).catch(() => {});
     setCompletedAttempt(newAttempt);
     setIsFinished(true);
     setIsSubmitModalOpen(false);

@@ -27,6 +27,7 @@ import { MOCK_TEST_ATTEMPTS } from "@/mocks/testAttempts";
 import { MOCK_FORMULA_CARDS } from "@/mocks/formulaCards";
 import { MOCK_NOTEBOOKS, MOCK_BOOKMARKS } from "@/mocks/notebooks";
 import { INITIAL_CHAT_MESSAGES, CONTEXTUAL_RESPONSES } from "@/mocks/chatMessages";
+import { mentorService } from "@/services";
 
 interface AppState {
   // Demo Mode
@@ -43,6 +44,7 @@ interface AppState {
   // Documents
   documents: UploadedDocument[];
   addDocument: (doc: UploadedDocument) => void;
+  setDocuments: (docs: UploadedDocument[]) => void;
   updateDocumentStatus: (id: string, status: UploadedDocument["status"], progress?: number) => void;
   deleteDocument: (id: string) => void;
 
@@ -103,8 +105,9 @@ export const useAppStore = create<AppState>()(
       documents: MOCK_DOCUMENTS,
       addDocument: (doc) =>
         set((state) => ({
-          documents: [doc, ...state.documents],
+          documents: [doc, ...state.documents.filter((d) => d.id !== doc.id)],
         })),
+      setDocuments: (docs) => set({ documents: docs }),
 
       updateDocumentStatus: (id, status, progress = 100) =>
         set((state) => ({
@@ -230,7 +233,7 @@ export const useAppStore = create<AppState>()(
       chatMessages: INITIAL_CHAT_MESSAGES,
       isChatTyping: false,
 
-      sendChatMessage: (content) => {
+      sendChatMessage: async (content) => {
         const userMsg: ChatMessage = {
           id: `msg-${Date.now()}`,
           sender: "user",
@@ -243,52 +246,62 @@ export const useAppStore = create<AppState>()(
           isChatTyping: true,
         }));
 
-        // Contextual AI Mentor simulation
-        setTimeout(() => {
-          const lower = content.toLowerCase();
-          let matchKey = Object.keys(CONTEXTUAL_RESPONSES).find((key) =>
-            lower.includes(key.toLowerCase())
-          );
-
-          let replyContent = "";
-          let actions: { label: string; route: string }[] | undefined = undefined;
-
-          if (matchKey && CONTEXTUAL_RESPONSES[matchKey]) {
-            replyContent = CONTEXTUAL_RESPONSES[matchKey].content;
-            actions = CONTEXTUAL_RESPONSES[matchKey].actions;
-          } else if (lower.includes("weak") || lower.includes("improve") || lower.includes("mistake")) {
-            replyContent = CONTEXTUAL_RESPONSES["find my weakest chapters"].content;
-            actions = CONTEXTUAL_RESPONSES["find my weakest chapters"].actions;
-          } else if (lower.includes("test") || lower.includes("score") || lower.includes("result")) {
-            replyContent = CONTEXTUAL_RESPONSES["analyse my last three tests"].content;
-            actions = CONTEXTUAL_RESPONSES["analyse my last three tests"].actions;
-          } else {
-            replyContent = `Thank you for your question, Aarav. In your active **JEE Main 2025** target, I recommend reinforcing high-weightage chapters (**Vectors & 3D Geometry**, **Laws of Motion**, and **Carbonyl Compounds**).\n\nYou can explore verified PYQs or launch a targeted CBT mock test anytime to sharpen your exam temperament.`;
-            actions = [
-              { label: "Explore PYQs", route: "/pyqs" },
-              { label: "Attempt CBT Mock", route: "/tests" }
-            ];
-          }
-
-          const botMsg: ChatMessage = {
-            id: `msg-${Date.now() + 1}`,
-            sender: "assistant",
-            content: replyContent,
-            timestamp: "Just now",
-            suggestedActions: actions,
-          };
-
+        try {
+          const reply = await mentorService.sendMessage(content);
           set((state) => ({
-            chatMessages: [...state.chatMessages, botMsg],
+            chatMessages: [...state.chatMessages, reply],
             isChatTyping: false,
           }));
-        }, 600);
+        } catch {
+          // Resilient fallback simulation if offline
+          setTimeout(() => {
+            const lower = content.toLowerCase();
+            let matchKey = Object.keys(CONTEXTUAL_RESPONSES).find((key) =>
+              lower.includes(key.toLowerCase())
+            );
+
+            let replyContent = "";
+            let actions: { label: string; route: string }[] | undefined = undefined;
+
+            if (matchKey && CONTEXTUAL_RESPONSES[matchKey]) {
+              replyContent = CONTEXTUAL_RESPONSES[matchKey].content;
+              actions = CONTEXTUAL_RESPONSES[matchKey].actions;
+            } else if (lower.includes("weak") || lower.includes("improve") || lower.includes("mistake")) {
+              replyContent = CONTEXTUAL_RESPONSES["find my weakest chapters"].content;
+              actions = CONTEXTUAL_RESPONSES["find my weakest chapters"].actions;
+            } else if (lower.includes("test") || lower.includes("score") || lower.includes("result")) {
+              replyContent = CONTEXTUAL_RESPONSES["analyse my last three tests"].content;
+              actions = CONTEXTUAL_RESPONSES["analyse my last three tests"].actions;
+            } else {
+              replyContent = `Thank you for your question, Aarav. In your active **JEE Main 2025** target, I recommend reinforcing high-weightage chapters (**Vectors & 3D Geometry**, **Laws of Motion**, and **Carbonyl Compounds**).\n\nYou can explore verified PYQs or launch a targeted CBT mock test anytime to sharpen your exam temperament.`;
+              actions = [
+                { label: "Explore PYQs", route: "/pyqs" },
+                { label: "Attempt CBT Mock", route: "/tests" }
+              ];
+            }
+
+            const botMsg: ChatMessage = {
+              id: `msg-${Date.now() + 1}`,
+              sender: "assistant",
+              content: replyContent,
+              timestamp: "Just now",
+              suggestedActions: actions,
+            };
+
+            set((state) => ({
+              chatMessages: [...state.chatMessages, botMsg],
+              isChatTyping: false,
+            }));
+          }, 400);
+        }
       },
 
-      clearChat: () =>
+      clearChat: () => {
+        mentorService.clearChat().catch(() => {});
         set({
           chatMessages: INITIAL_CHAT_MESSAGES,
-        }),
+        });
+      },
 
       resetDemoData: () => {
         set({

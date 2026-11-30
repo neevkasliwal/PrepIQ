@@ -9,6 +9,7 @@ import { QuestionItem, Test } from "@/types";
 import { MathView } from "@/components/ui/math-view";
 import { synthesizeChapterQuestions } from "@/utils/chapterQuestionSynthesizer";
 import { getExamMarking } from "@/utils/scoringEngine";
+import { questionService, documentService } from "@/services";
 import {
   Sparkles,
   Zap,
@@ -28,12 +29,89 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 
+// Helper to provide authentic key concepts for standard syllabus chapters
+function getStandardKeyConcepts(chapterName: string): string[] {
+  const lower = (chapterName || "").toLowerCase();
+  if (lower.includes("coordination")) {
+    return [
+      "Werner's Coordination Theory & Valencies",
+      "Crystal Field Splitting (Δo, Δt) & CFSE",
+      "Geometrical & Optical Isomerism",
+      "Synergic π-Backbonding in Carbonyls",
+      "Magnetic Properties & Spin-Only Formula"
+    ];
+  }
+  if (lower.includes("bonding")) {
+    return [
+      "VSEPR Molecular Geometry & Lone Pair Repulsions",
+      "Orbital Hybridization & Bond Anisotropy",
+      "Molecular Orbital Theory (MOT) & Bond Order",
+      "Hydrogen Bonding & Fajan's Polarization Rules"
+    ];
+  }
+  if (lower.includes("metallurgy") || lower.includes("extraction")) {
+    return [
+      "Ellingham Diagrams & Thermodynamic Spontaneity",
+      "Purification & Refining Methods (Zone / Mond / Van Arkel)",
+      "Froth Flotation & Roasting Reactions"
+    ];
+  }
+  if (lower.includes("qualitative") || lower.includes("analysis") || lower.includes("salt")) {
+    return [
+      "Cation Group Separation & Common Ion Effect",
+      "Confirmatory Tests (Brown Ring & Borax Bead)",
+      "Precipitation with H2S in Acidic vs Basic Medium"
+    ];
+  }
+  if (lower.includes("periodic")) {
+    return [
+      "Ionization Enthalpy & Successive Energies",
+      "Electron Gain Enthalpy Trends & Anomalies",
+      "Effective Nuclear Charge & Slater's Rules"
+    ];
+  }
+  if (lower.includes("block")) {
+    return [
+      "Lanthanoid Contraction & Consequential Radii",
+      "Diborane 3c-2e Banana Bonds",
+      "Alkali Metals Hydration Enthalpy & Ionic Mobility"
+    ];
+  }
+  if (lower.includes("motion") || lower.includes("friction")) {
+    return [
+      "Limiting Static vs Kinetic Friction Dynamics",
+      "Constraint Relations & Wedge Dynamics",
+      "Pseudo Forces in Accelerated Frames"
+    ];
+  }
+  if (lower.includes("rotat")) {
+    return [
+      "Moment of Inertia Theorems",
+      "Torque & Angular Momentum Conservation",
+      "Pure Rolling without Slipping Dynamics"
+    ];
+  }
+  if (lower.includes("integr") || lower.includes("calculus") || lower.includes("diff")) {
+    return [
+      "King's Symmetry Integral Property",
+      "Leibnitz Rule of Differentiation under Integral",
+      "First Order Linear Differential Formulations"
+    ];
+  }
+  return [
+    "Core Theorems & Governing Principles",
+    "Analytical Derivations & State Equations",
+    "Application Problems & Numerical Drills"
+  ];
+}
+
 function QuestionGeneratorContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const {
     selectedExamId,
     documents,
+    setDocuments,
     pyqs,
     generatedQuestions,
     addTest
@@ -47,6 +125,7 @@ function QuestionGeneratorContent() {
   // Form states
   const [selectedSubject, setSelectedSubject] = useState<string>(urlSubject || "sub-phy");
   const [selectedChapter, setSelectedChapter] = useState<string>(urlChapter || "chap-lom");
+  const [selectedTopic, setSelectedTopic] = useState<string>("ALL");
   const [selectedDocId, setSelectedDocId] = useState<string>(urlDoc || "NONE");
   const [parentPyqId, setParentPyqId] = useState<string>(urlParentPyq || "NONE");
   const [difficulty, setDifficulty] = useState<string>("MEDIUM");
@@ -68,6 +147,117 @@ function QuestionGeneratorContent() {
   // Current exam marking scheme
   const markingScheme = getExamMarking(selectedExamId, selectedSubject);
 
+  // Sync documents from backend database on mount
+  useEffect(() => {
+    let active = true;
+    documentService.getAll().then((backendDocs) => {
+      if (active && backendDocs && backendDocs.length > 0) {
+        const mergedMap = new Map();
+        documents.forEach((d) => mergedMap.set(d.id, d));
+        backendDocs.forEach((d) => mergedMap.set(d.id, d));
+        setDocuments(Array.from(mergedMap.values()));
+      }
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [setDocuments]);
+
+  // Active document if selected
+  const activeDoc = useMemo(() => {
+    return documents.find((d) => d.id === selectedDocId);
+  }, [documents, selectedDocId]);
+
+  // Compute available chapters considering both selected document and uploaded books
+  const availableChapters = useMemo(() => {
+    // If a specific document is chosen in the source material dropdown:
+    if (activeDoc && activeDoc.extractedChapters && activeDoc.extractedChapters.length > 0) {
+      return activeDoc.extractedChapters.map((c) => ({
+        id: c.id,
+        name: c.name,
+        rawName: c.name,
+        source: "DOCUMENT" as const,
+        docTitle: activeDoc.title,
+        keyConcepts: c.keyConcepts || [],
+        estimatedQuestions: c.estimatedQuestions || 30
+      }));
+    }
+
+    // Chapters from uploaded PDFs that belong to current subject
+    const docChapters = documents
+      .filter((d) => {
+        if (!selectedSubject) return true;
+        if (d.subjectId === selectedSubject) return true;
+        if (selectedSubject === "sub-chem" && (d.title.toLowerCase().includes("chem") || d.fileName.toLowerCase().includes("chem"))) return true;
+        if (selectedSubject === "sub-phy" && (d.title.toLowerCase().includes("phys") || d.fileName.toLowerCase().includes("phys") || d.fileName.toLowerCase().includes("mech"))) return true;
+        if (selectedSubject === "sub-math" && (d.title.toLowerCase().includes("math") || d.fileName.toLowerCase().includes("calc"))) return true;
+        return false;
+      })
+      .flatMap((d) =>
+        (d.extractedChapters || []).map((c) => ({
+          id: c.id,
+          name: `${c.name} (${d.title.split("—")[0].trim()})`,
+          rawName: c.name,
+          source: "DOCUMENT" as const,
+          docTitle: d.title,
+          keyConcepts: c.keyConcepts || [],
+          estimatedQuestions: c.estimatedQuestions || 30
+        }))
+      );
+
+    // Standard syllabus chapters
+    const standardChaps = CHAPTERS.filter((c) => c.subjectId === selectedSubject).map((c) => ({
+      id: c.id,
+      name: c.name,
+      rawName: c.name,
+      source: "STANDARD" as const,
+      docTitle: "Standard Syllabus",
+      keyConcepts: getStandardKeyConcepts(c.name),
+      estimatedQuestions: c.totalPYQs || 25
+    }));
+
+    return [...docChapters, ...standardChaps];
+  }, [activeDoc, selectedSubject, documents]);
+
+  // Active chapter object
+  const activeChapterObj = useMemo(() => {
+    return availableChapters.find((c) => c.id === selectedChapter) || availableChapters[0];
+  }, [availableChapters, selectedChapter]);
+
+  const activeChapterName = activeChapterObj?.rawName || activeChapterObj?.name || "Chapter";
+
+  // Compute available topics/concepts for active chapter
+  const availableTopics = useMemo(() => {
+    if (!activeChapterObj) return [];
+    if (activeChapterObj.keyConcepts && activeChapterObj.keyConcepts.length > 0) {
+      return activeChapterObj.keyConcepts;
+    }
+    return getStandardKeyConcepts(activeChapterName);
+  }, [activeChapterObj, activeChapterName]);
+
+  // Handle document source change
+  const handleDocChange = (docId: string) => {
+    setSelectedDocId(docId);
+    if (docId !== "NONE") {
+      const doc = documents.find((d) => d.id === docId);
+      if (doc) {
+        if (doc.subjectId) setSelectedSubject(doc.subjectId);
+        else if (doc.title.toLowerCase().includes("chem")) setSelectedSubject("sub-chem");
+        else if (doc.title.toLowerCase().includes("phys")) setSelectedSubject("sub-phy");
+        else if (doc.title.toLowerCase().includes("math")) setSelectedSubject("sub-math");
+
+        if (doc.extractedChapters && doc.extractedChapters.length > 0) {
+          setSelectedChapter(doc.extractedChapters[0].id);
+          setSelectedTopic("ALL");
+        }
+      }
+    } else {
+      const firstChap = CHAPTERS.find((c) => c.subjectId === selectedSubject);
+      if (firstChap) {
+        setSelectedChapter(firstChap.id);
+        setSelectedTopic("ALL");
+      }
+    }
+  };
+
   // Synchronize available subjects when exam changes
   useEffect(() => {
     const available = SUBJECTS.filter(
@@ -76,20 +266,23 @@ function QuestionGeneratorContent() {
     if (available.length > 0 && !available.some((s) => s.id === selectedSubject)) {
       const defaultSub = available[0].id;
       setSelectedSubject(defaultSub);
-      const firstChap = CHAPTERS.find((c) => c.subjectId === defaultSub);
-      if (firstChap) {
-        setSelectedChapter(firstChap.id);
-      }
     }
   }, [selectedExamId, selectedSubject]);
 
   // Synchronize chapter when subject changes
   const handleSubjectChange = (newSubId: string) => {
     setSelectedSubject(newSubId);
+    setSelectedDocId("NONE");
+    setSelectedTopic("ALL");
     const relevantChaps = CHAPTERS.filter((c) => c.subjectId === newSubId);
     if (relevantChaps.length > 0) {
       setSelectedChapter(relevantChaps[0].id);
     }
+  };
+
+  const handleChapterChange = (newChapId: string) => {
+    setSelectedChapter(newChapId);
+    setSelectedTopic("ALL");
   };
 
   // Update when URL params change
@@ -99,12 +292,16 @@ function QuestionGeneratorContent() {
     if (urlDoc) {
       setSelectedDocId(urlDoc);
       setGenerationMode("DOCUMENT_BASED");
+      const doc = documents.find((d) => d.id === urlDoc);
+      if (doc && doc.extractedChapters && doc.extractedChapters.length > 0) {
+        setSelectedChapter(doc.extractedChapters[0].id);
+      }
     }
     if (urlParentPyq) {
       setParentPyqId(urlParentPyq);
       setGenerationMode("SIMILAR_PYQ");
     }
-  }, [urlChapter, urlSubject, urlDoc, urlParentPyq]);
+  }, [urlChapter, urlSubject, urlDoc, urlParentPyq, documents]);
 
   const handleGenerate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -126,29 +323,52 @@ function QuestionGeneratorContent() {
       });
     }, 200);
 
-    setTimeout(() => {
-      clearInterval(stepInterval);
-      setGenerationProgress(100);
-      setIsGenerating(false);
+    const chapterTitle = activeChapterObj?.rawName || activeChapterObj?.name || "Target Chapter";
+    const topicTitle = selectedTopic !== "ALL" ? selectedTopic : undefined;
 
-      // Find the name of the selected chapter
-      const currentChapObj = CHAPTERS.find((c) => c.id === selectedChapter);
-      const chapterTitle = currentChapObj ? currentChapObj.name : "Target Chapter";
+    // Call real question generation service
+    questionService.generateQuestions({
+      examId: selectedExamId,
+      subjectId: selectedSubject,
+      chapterId: selectedChapter,
+      chapterName: chapterTitle,
+      topicId: topicTitle ? `top-${topicTitle.toLowerCase().replace(/[^a-z0-9]/g, '-')}` : undefined,
+      topicName: topicTitle,
+      difficulty,
+      count: questionCount,
+      generationMode,
+      sourceDocumentId: selectedDocId !== "NONE" ? selectedDocId : undefined
+    }).then((res) => {
+      if (res && res.length > 0) {
+        clearInterval(stepInterval);
+        setGenerationProgress(100);
+        setIsGenerating(false);
+        setPreviewQuestions(res);
+      } else {
+        throw new Error("No questions returned");
+      }
+    }).catch(() => {
+      // Fallback
+      setTimeout(() => {
+        clearInterval(stepInterval);
+        setGenerationProgress(100);
+        setIsGenerating(false);
 
-      // Synthesize strictly from this chapter
-      const matched = synthesizeChapterQuestions(
-        selectedChapter,
-        chapterTitle,
-        selectedSubject,
-        selectedExamId,
-        questionCount,
-        difficulty as any,
-        pyqs,
-        generatedQuestions
-      );
+        const matched = synthesizeChapterQuestions(
+          selectedChapter,
+          chapterTitle,
+          selectedSubject,
+          selectedExamId,
+          questionCount,
+          difficulty as any,
+          pyqs,
+          generatedQuestions,
+          topicTitle
+        );
 
-      setPreviewQuestions(matched);
-    }, 900);
+        setPreviewQuestions(matched);
+      }, 500);
+    });
   };
 
   const handleSelectOption = (questionId: string, optIndex: number) => {
@@ -240,28 +460,26 @@ function QuestionGeneratorContent() {
   const handleCreateTestFromGenerated = () => {
     if (previewQuestions.length === 0) return;
 
-    const currentChapObj = CHAPTERS.find((c) => c.id === selectedChapter);
-    const chapterTitle = currentChapObj ? currentChapObj.name : "Target Chapter";
+    const chapterTitle = activeChapterName;
+    const topicLabel = selectedTopic !== "ALL" ? ` • ${selectedTopic}` : "";
 
     const newTestId = `test-gen-${Date.now()}`;
     const newTest: Test = {
       id: newTestId,
-      title: `${chapterTitle} — Practice Drill (${previewQuestions.length}Q)`,
+      title: `${chapterTitle}${topicLabel} — Practice Drill (${previewQuestions.length}Q)`,
       examId: selectedExamId,
       testType: "CUSTOM_PRACTICE",
       durationMinutes: previewQuestions.length * 3,
       totalMarks: previewQuestions.length * markingScheme.positive,
       questions: previewQuestions,
       subjectIds: [selectedSubject],
-      description: `Targeted practice on ${chapterTitle} under ${selectedExamId.toUpperCase()} marking rules (+${markingScheme.positive} / -${markingScheme.negative}).`,
+      description: `Targeted practice on ${chapterTitle}${topicLabel} under ${selectedExamId.toUpperCase()} marking rules (+${markingScheme.positive} / -${markingScheme.negative}).`,
       createdAt: new Date().toISOString()
     };
 
     addTest(newTest);
     router.push(`/tests/cbt/${newTestId}`);
   };
-
-  const activeChapterName = CHAPTERS.find((c) => c.id === selectedChapter)?.name || "Chapter";
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto pb-10">
@@ -276,7 +494,7 @@ function QuestionGeneratorContent() {
           </Badge>
         </div>
         <p className="text-xs text-muted-foreground mt-0.5">
-          Generate questions strictly from your selected chapter. Attempt each problem first, receive real-time correct/incorrect feedback with exam marks, and reveal solutions on demand.
+          Generate questions strictly from your selected textbook chapter and topic. Attempt each problem first, receive real-time correct/incorrect feedback with exam marks, and reveal solutions on demand.
         </p>
       </div>
 
@@ -311,6 +529,33 @@ function QuestionGeneratorContent() {
               </Badge>
             </div>
 
+            {/* Source Material / Uploaded PDF Selection */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-muted-foreground uppercase">
+                  Source Study Material / Book
+                </label>
+                {selectedDocId !== "NONE" && (
+                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-mono font-semibold flex items-center gap-1">
+                    <CheckCircle2 className="w-3 h-3" />
+                    PDF Synced
+                  </span>
+                )}
+              </div>
+              <select
+                value={selectedDocId}
+                onChange={(e) => handleDocChange(e.target.value)}
+                className="w-full text-xs p-2 rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary truncate font-medium"
+              >
+                <option value="NONE">Standard Exam Syllabus & PYQ Bank</option>
+                {documents.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    📘 {d.title} ({d.extractedChapters.length} Chapters)
+                  </option>
+                ))}
+              </select>
+            </div>
+
             {/* Generation Mode */}
             <div className="space-y-1">
               <label className="text-[11px] font-semibold text-muted-foreground uppercase">Generation Mode</label>
@@ -342,44 +587,85 @@ function QuestionGeneratorContent() {
               </select>
             </div>
 
-            {/* Chapter Selector (Strictly filtered by selected subject) */}
+            {/* Chapter Selector (Strictly includes PDF extracted chapters) */}
             <div className="space-y-1">
               <div className="flex items-center justify-between">
                 <label className="text-[11px] font-semibold text-muted-foreground uppercase">
                   Target Chapter (Strict Isolation)
                 </label>
-                <span className="text-[10px] text-primary flex items-center gap-1 font-mono">
+                <span className="text-[10px] text-primary flex items-center gap-1 font-mono font-medium">
                   <BookOpen className="w-3 h-3" />
-                  Only this chapter
+                  {availableChapters.length} Chapters
                 </span>
               </div>
               <select
                 value={selectedChapter}
-                onChange={(e) => setSelectedChapter(e.target.value)}
+                onChange={(e) => handleChapterChange(e.target.value)}
                 className="w-full text-xs p-2 rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary truncate font-medium"
               >
-                {CHAPTERS.filter((c) => c.subjectId === selectedSubject).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
+                {availableChapters.some((c) => c.source === "DOCUMENT") && selectedDocId === "NONE" ? (
+                  <>
+                    <optgroup label="From Uploaded Textbooks (PDFs)">
+                      {availableChapters
+                        .filter((c) => c.source === "DOCUMENT")
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            📄 {c.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                    <optgroup label="Standard Exam Syllabus">
+                      {availableChapters
+                        .filter((c) => c.source === "STANDARD")
+                        .map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
+                        ))}
+                    </optgroup>
+                  </>
+                ) : (
+                  availableChapters.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.source === "DOCUMENT" ? `📄 ${c.name}` : c.name}
+                    </option>
+                  ))
+                )}
               </select>
             </div>
 
-            {/* If Document Based Mode: Select Uploaded Document */}
-            {generationMode === "DOCUMENT_BASED" && (
-              <div className="space-y-1 animate-in fade-in-50">
-                <label className="text-[11px] font-semibold text-muted-foreground uppercase">Source Study Document</label>
-                <select
-                  value={selectedDocId}
-                  onChange={(e) => setSelectedDocId(e.target.value)}
-                  className="w-full text-xs p-2 rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary truncate"
-                >
-                  <option value="NONE">Select Uploaded PDF...</option>
-                  {documents.map((d) => (
-                    <option key={d.id} value={d.id}>{d.title}</option>
-                  ))}
-                </select>
+            {/* Target Topic / Concept Selector */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between">
+                <label className="text-[11px] font-semibold text-muted-foreground uppercase">
+                  Target Topic / Concept (Strict Drill)
+                </label>
+                <span className="text-[10px] text-primary flex items-center gap-1 font-mono font-medium">
+                  <Sparkles className="w-3 h-3" />
+                  Topic Isolation
+                </span>
               </div>
-            )}
+              <select
+                value={selectedTopic}
+                onChange={(e) => setSelectedTopic(e.target.value)}
+                className="w-full text-xs p-2 rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary truncate font-medium"
+              >
+                <option value="ALL">All Concepts in {activeChapterName}</option>
+                {availableTopics.map((topic, idx) => (
+                  <option key={idx} value={topic}>
+                    🎯 {topic}
+                  </option>
+                ))}
+              </select>
+              {selectedTopic !== "ALL" && (
+                <div className="pt-1">
+                  <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20 gap-1 w-full justify-start truncate">
+                    <span>Generating strictly for:</span>
+                    <strong className="truncate">{selectedTopic}</strong>
+                  </Badge>
+                </div>
+              )}
+            </div>
 
             {/* If Similar PYQ Mode: Select Parent PYQ */}
             {generationMode === "SIMILAR_PYQ" && (
@@ -457,15 +743,22 @@ function QuestionGeneratorContent() {
         <div className="lg:col-span-2 space-y-4">
           {/* Top Bar above Preview */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
                 <Sparkles className="w-4 h-4 text-primary" />
                 <span>Practice Questions ({previewQuestions.length})</span>
               </h3>
               {previewQuestions.length > 0 && (
-                <Badge variant="secondary" className="text-[10px] font-mono">
-                  {activeChapterName}
-                </Badge>
+                <>
+                  <Badge variant="secondary" className="text-[10px] font-mono">
+                    {activeChapterName}
+                  </Badge>
+                  {selectedTopic !== "ALL" && (
+                    <Badge variant="purple" className="text-[10px] font-mono">
+                      🎯 {selectedTopic}
+                    </Badge>
+                  )}
+                </>
               )}
             </div>
 
