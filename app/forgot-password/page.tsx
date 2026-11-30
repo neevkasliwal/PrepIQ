@@ -4,14 +4,30 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { resetPassword, authErrorMessage } from "@/services/firebaseAuth";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+    setError("");
+    setLoading(true);
+    try {
+      await resetPassword(email);
+      setSubmitted(true);
+    } catch (err: any) {
+      if (err.code === "auth/invalid-email") {
+        setError("Please enter a valid email address.");
+      } else {
+        setError(authErrorMessage(err.code));
+      }
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -28,7 +44,7 @@ export default function ForgotPasswordPage() {
         <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-3">
           <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
           <p className="text-xs text-emerald-800 dark:text-emerald-200">
-            A password reset link has been dispatched to <strong>{email || "aarav.sharma@prepiq.edu"}</strong>.
+            If an account exists for <strong>{email}</strong>, a password reset link has been sent. Please check your inbox (and spam folder).
           </p>
           <Link href="/login" className="inline-block">
             <Button size="sm" variant="outline" className="text-xs">
@@ -38,6 +54,12 @@ export default function ForgotPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
+          {error && (
+            <div className="p-3 text-xs bg-destructive/10 border border-destructive/20 text-destructive rounded-lg font-medium">
+              {error}
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">Registered Email</label>
             <div className="relative">
@@ -53,8 +75,8 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
 
-          <Button type="submit" className="w-full">
-            Send Reset Link
+          <Button type="submit" disabled={loading} className="w-full">
+            {loading ? "Sending..." : "Send Reset Link"}
           </Button>
         </form>
       )}
@@ -68,4 +90,3 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
-

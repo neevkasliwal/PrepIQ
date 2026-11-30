@@ -6,17 +6,18 @@ import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { GraduationCap, Lock, Mail, Eye, EyeOff, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { loginWithEmail, loginWithGoogle, authErrorMessage } from "@/services/firebaseAuth";
 
 export default function LoginPage() {
   const router = useRouter();
   const { setUser } = useAppStore();
-  const [email, setEmail] = useState("aarav.sharma@prepiq.edu");
-  const [password, setPassword] = useState("MockPassword123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
@@ -30,23 +31,29 @@ export default function LoginPage() {
     }
 
     setLoading(true);
-    setTimeout(() => {
-      setUser({ email });
-      setLoading(false);
+    try {
+      const user = await loginWithEmail(email, password);
+      setUser({ id: user.uid, name: user.displayName ?? "", email: user.email ?? email });
       router.push("/dashboard");
-    }, 500);
+    } catch (err: any) {
+      setError(authErrorMessage(err.code));
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleGoogleMockLogin = () => {
+  const handleGoogleLogin = async () => {
+    setError("");
     setLoading(true);
-    setTimeout(() => {
-      setUser({
-        name: "Aarav Sharma (Google Account)",
-        email: "aarav.sharma@gmail.com"
-      });
-      setLoading(false);
+    try {
+      const user = await loginWithGoogle();
+      setUser({ id: user.uid, name: user.displayName ?? "", email: user.email ?? "" });
       router.push("/dashboard");
-    }, 400);
+    } catch (err: any) {
+      setError(authErrorMessage(err.code));
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -126,7 +133,7 @@ export default function LoginPage() {
       <Button
         type="button"
         variant="outline"
-        onClick={handleGoogleMockLogin}
+        onClick={handleGoogleLogin}
         disabled={loading}
         className="w-full gap-2 text-xs"
       >
@@ -153,11 +160,10 @@ export default function LoginPage() {
 
       <div className="text-center text-xs text-muted-foreground">
         New to PrepIQ?{" "}
-        <Link href="/onboarding" className="text-primary font-semibold hover:underline">
-          Start Student Onboarding
+        <Link href="/register" className="text-primary font-semibold hover:underline">
+          Create an account
         </Link>
       </div>
     </div>
   );
 }
-

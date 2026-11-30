@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { EXAMINATIONS_LIST } from "@/mocks/examinations";
 import { ExamId } from "@/types";
@@ -14,11 +15,14 @@ import {
   Sparkles,
   Layers,
   Check,
-  GraduationCap
+  GraduationCap,
+  LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { logout } from "@/services/firebaseAuth";
 
 export const AppHeader: React.FC = () => {
+  const router = useRouter();
   const { selectedExamId, setSelectedExam, theme, setTheme, currentUser } = useAppStore();
   const [examDropdownOpen, setExamDropdownOpen] = useState(false);
 
@@ -40,6 +44,11 @@ export const AppHeader: React.FC = () => {
         document.documentElement.classList.remove("dark");
       }
     }
+  };
+
+  const handleLogout = async () => {
+    await logout();
+    router.push("/login");
   };
 
   return (
@@ -153,8 +162,19 @@ export const AppHeader: React.FC = () => {
           <Sparkles className="w-3.5 h-3.5" />
           <span className="hidden sm:inline">AI Mentor</span>
         </Button>
+
+        {/* Log out */}
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground gap-1.5"
+          onClick={handleLogout}
+          title="Log out"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span className="hidden sm:inline">Log out</span>
+        </Button>
       </div>
     </header>
   );
 };
-

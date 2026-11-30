@@ -1,14 +1,20 @@
 "use client";
 
-import React, { useEffect } from "react";
-import { usePathname } from "next/navigation";
+import React, { useEffect, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { onAuthStateChanged } from "firebase/auth";
 import { AppSidebar } from "./AppSidebar";
 import { AppHeader } from "./AppHeader";
 import { useAppStore } from "@/store/useAppStore";
+import { auth } from "@/services/firebase";
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const pathname = usePathname();
+  const router = useRouter();
   const theme = useAppStore((state) => state.theme);
+
+  const [authReady, setAuthReady] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
 
   useEffect(() => {
     if (typeof document !== "undefined") {
@@ -20,6 +26,14 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     }
   }, [theme]);
 
+  // Ask Firebase whether someone is logged in (runs once, then on every login/logout)
+  useEffect(() => {
+    return onAuthStateChanged(auth, (user) => {
+      setSignedIn(!!user);
+      setAuthReady(true);
+    });
+  }, []);
+
   // Check if CBT exam or auth/onboarding
   const isCBTExam = pathname.includes("/tests/cbt/");
   const isAuthOrOnboarding =
@@ -27,6 +41,25 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     pathname === "/register" ||
     pathname === "/forgot-password" ||
     pathname === "/onboarding";
+
+  // Pages anyone can open without logging in
+  const isPublic =
+    pathname === "/" ||
+    pathname === "/login" ||
+    pathname === "/register" ||
+    pathname === "/forgot-password";
+
+  // Not logged in and trying to open a private page -> send to login
+  useEffect(() => {
+    if (authReady && !signedIn && !isPublic) {
+      router.replace("/login");
+    }
+  }, [authReady, signedIn, isPublic, router]);
+
+  // Show nothing while checking login (or while redirecting) to avoid flashing private pages
+  if (!isPublic && (!authReady || !signedIn)) {
+    return null;
+  }
 
   if (isCBTExam) {
     // Pure distraction-free CBT interface
@@ -56,4 +89,3 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     </div>
   );
 };
-
