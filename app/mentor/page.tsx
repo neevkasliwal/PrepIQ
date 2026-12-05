@@ -51,19 +51,19 @@ export default function MentorPage() {
   }, [chatMessages, isChatTyping]);
 
   return (
-    <div className="h-[calc(100vh-6.5rem)] flex flex-col max-w-6xl mx-auto space-y-4">
+    <div className="h-[calc(100vh-10rem)] flex flex-col max-w-6xl mx-auto space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between pb-2 border-b border-border shrink-0">
-        <div className="flex items-center space-x-2.5">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-primary-600 flex items-center justify-center text-white shadow-sm">
+      <div className="flex items-center justify-between pb-2.5 border-b border-[rgba(255,240,226,0.14)] shrink-0">
+        <div className="flex items-center space-x-3">
+          <div className="w-9 h-9 rounded-full coffee-grad-violet flex items-center justify-center text-[#FFFAF5] border border-[rgba(255,240,226,0.22)]">
             <BotMessageSquare className="w-5 h-5" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="text-lg font-bold tracking-tight text-foreground">
+              <h1 className="text-[17px] font-semibold tracking-tight text-foreground">
                 PrepIQ AI Mentor
               </h1>
-              <Badge variant="purple" className="text-[10px] font-mono">
+              <Badge variant="purple" className="text-[11px]">
                 Context-Aware Assistant
               </Badge>
             </div>
@@ -77,7 +77,7 @@ export default function MentorPage() {
           variant="outline"
           size="sm"
           onClick={clearChat}
-          className="text-xs h-7 gap-1 text-muted-foreground hover:text-foreground"
+          className="text-xs h-8 gap-1 text-muted-foreground hover:text-foreground"
         >
           <RotateCcw className="w-3 h-3" />
           <span>Reset Session</span>
@@ -85,7 +85,7 @@ export default function MentorPage() {
       </div>
 
       {/* Main Conversation Stream */}
-      <div className="flex-1 overflow-y-auto space-y-4 p-4 rounded-2xl bg-card border border-border shadow-xs">
+      <div className="flex-1 overflow-y-auto space-y-4 p-4 rounded-[20px] bg-[rgba(255,240,226,0.06)] border border-[rgba(255,240,226,0.14)]">
         {chatMessages.map((msg) => {
           const isBot = msg.sender === "assistant";
 
@@ -95,20 +95,20 @@ export default function MentorPage() {
               className={`flex items-start gap-3 ${isBot ? "" : "flex-row-reverse"}`}
             >
               <div
-                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-bold text-xs ${
+                className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 font-semibold text-xs border border-[rgba(255,240,226,0.22)] ${
                   isBot
-                    ? "bg-gradient-to-tr from-indigo-600 to-primary text-white shadow-sm"
-                    : "bg-slate-800 text-white"
+                    ? "coffee-grad-violet text-[#FFFAF5]"
+                    : "coffee-grad-amber text-[#FFFAF5]"
                 }`}
               >
                 {isBot ? <Sparkles className="w-4 h-4" /> : "AS"}
               </div>
 
               <div
-                className={`max-w-2xl p-4 rounded-2xl text-xs sm:text-sm leading-relaxed space-y-3 ${
+                className={`max-w-2xl p-4 rounded-[18px] text-xs sm:text-sm leading-relaxed space-y-3 ${
                   isBot
-                    ? "bg-muted/40 border border-border text-foreground shadow-xs"
-                    : "bg-primary text-primary-foreground font-medium"
+                    ? "bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-foreground"
+                    : "bg-[rgba(255,212,124,0.16)] border border-[rgba(255,212,124,0.3)] text-[#FFFAF5] font-medium"
                 }`}
               >
                 <div className="math-content">
@@ -117,13 +117,13 @@ export default function MentorPage() {
 
                 {/* Suggested Action Buttons if present */}
                 {msg.suggestedActions && msg.suggestedActions.length > 0 && (
-                  <div className="flex flex-wrap gap-2 pt-2 border-t border-border/80">
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-[rgba(255,240,226,0.14)]">
                     {msg.suggestedActions.map((action, aIdx) => (
                       <Link key={aIdx} href={action.route}>
                         <Button
                           size="sm"
-                          variant="secondary"
-                          className="h-7 text-xs gap-1.5 font-semibold bg-background hover:bg-accent border border-border shadow-xs"
+                          variant="outline"
+                          className="h-7 text-xs gap-1.5 font-medium"
                         >
                           <span>{action.label}</span>
                           <ArrowRight className="w-3 h-3" />
@@ -139,11 +139,11 @@ export default function MentorPage() {
 
         {isChatTyping && (
           <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-full bg-primary/20 text-primary flex items-center justify-center text-xs">
+            <div className="w-8 h-8 rounded-full coffee-grad-violet text-[#FFFAF5] flex items-center justify-center text-xs">
               <Sparkles className="w-4 h-4 animate-spin" />
             </div>
-            <div className="p-3 rounded-2xl bg-muted/40 border border-border text-xs text-muted-foreground flex items-center gap-1.5 font-mono">
-              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+            <div className="p-3 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.14)] text-xs text-muted-foreground flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-[#FFD47C] animate-pulse" />
               <span>Analyzing diagnostic attempts & syllabus taxonomy...</span>
             </div>
           </div>
@@ -154,7 +154,7 @@ export default function MentorPage() {
 
       {/* Suggested Prompt Chips */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 shrink-0">
-        <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider shrink-0 mr-1">
+        <span className="text-[11px] font-medium text-muted-foreground shrink-0 mr-1">
           Suggestions:
         </span>
         {suggestedPrompts.map((p, idx) => (
@@ -162,7 +162,7 @@ export default function MentorPage() {
             key={idx}
             type="button"
             onClick={() => handlePromptClick(p)}
-            className="px-2.5 py-1 rounded-full border border-border bg-card hover:bg-accent text-foreground text-[11px] whitespace-nowrap transition-colors cursor-pointer shadow-2xs"
+            className="px-3 py-1 rounded-full border border-[rgba(255,240,226,0.16)] bg-[rgba(255,240,226,0.08)] hover:bg-[rgba(255,240,226,0.16)] text-foreground text-xs whitespace-nowrap transition-colors cursor-pointer"
           >
             {p}
           </button>
@@ -176,9 +176,9 @@ export default function MentorPage() {
           value={inputText}
           onChange={(e) => setInputText(e.target.value)}
           placeholder="Ask AI Mentor about test performance, weak chapters, or request a tailored study plan..."
-          className="flex-1 px-4 py-2.5 text-xs rounded-xl border border-input bg-card focus:outline-none focus:ring-2 focus:ring-primary shadow-xs"
+          className="flex-1 px-4 py-2.5 text-xs min-h-[40px]"
         />
-        <Button type="submit" size="sm" className="h-9 px-4 gap-1.5 bg-primary text-white shrink-0">
+        <Button type="submit" size="sm" className="px-4 gap-1.5 shrink-0">
           <span>Send</span>
           <Send className="w-3.5 h-3.5" />
         </Button>

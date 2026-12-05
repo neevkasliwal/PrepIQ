@@ -29,6 +29,13 @@ class UserLoginRequest(BaseModel):
     email: str
     password: str
 
+class VerifyPasswordRequest(BaseModel):
+    email: str
+    password: str
+
+class VerifyPasswordResponse(BaseModel):
+    verified: bool
+
 class AuthResponse(BaseModel):
     user: UserProfileSchema
     token: str
@@ -133,6 +140,8 @@ class QuestionItemSchema(BaseModel):
     stepByStepSolution: List[str] = Field(default_factory=list)
     explanationLatex: Optional[str] = None
     provenance: str = "ORIGINAL_PYQ"
+    source: Literal["pyq", "ai"] = "pyq"
+    sourceUrl: Optional[str] = None
     parentPyqId: Optional[str] = None
     sourceDocumentId: Optional[str] = None
     sourcePage: Optional[int] = None

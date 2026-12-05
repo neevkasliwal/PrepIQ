@@ -39,11 +39,11 @@ export default function ReferencesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">
+          <div className="flex items-center gap-2 flex-wrap">
+            <h1 className="text-[26px] font-semibold tracking-tight text-foreground">
               Official Examination References & Syllabi
             </h1>
-            <Badge variant="success" className="text-[10px] font-mono gap-1">
+            <Badge variant="success" className="text-[11px] gap-1">
               <ShieldCheck className="w-3 h-3" />
               <span>Traceability Verified</span>
             </Badge>
@@ -60,11 +60,11 @@ export default function ReferencesPage() {
           href="https://nta.ac.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-3 rounded-xl border border-border bg-card hover:border-primary/50 text-left transition-all hover:shadow-xs group block"
+          className="coffee-glass-card coffee-interactive-lift p-3.5 text-left group block"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-xs text-primary">NTA Official</span>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+            <span className="font-semibold text-xs text-[#ACC8DC]">NTA Official</span>
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[#ACC8DC]" />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">National Testing Agency</p>
         </a>
@@ -73,11 +73,11 @@ export default function ReferencesPage() {
           href="https://jeeadv.ac.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-3 rounded-xl border border-border bg-card hover:border-primary/50 text-left transition-all hover:shadow-xs group block"
+          className="coffee-glass-card coffee-interactive-lift p-3.5 text-left group block"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-xs text-indigo-600">JEE Advanced</span>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+            <span className="font-semibold text-xs text-[#FFD47C]">JEE Advanced</span>
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[#FFD47C]" />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">IIT Joint Admission Board</p>
         </a>
@@ -86,11 +86,11 @@ export default function ReferencesPage() {
           href="https://www.comedk.org/"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-3 rounded-xl border border-border bg-card hover:border-primary/50 text-left transition-all hover:shadow-xs group block"
+          className="coffee-glass-card coffee-interactive-lift p-3.5 text-left group block"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-xs text-emerald-600">COMEDK</span>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+            <span className="font-semibold text-xs text-[#C8E89E]">COMEDK</span>
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[#C8E89E]" />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">Karnataka Collegiate Board</p>
         </a>
@@ -99,11 +99,11 @@ export default function ReferencesPage() {
           href="https://cetcell.mahacet.org/"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-3 rounded-xl border border-border bg-card hover:border-primary/50 text-left transition-all hover:shadow-xs group block"
+          className="coffee-glass-card coffee-interactive-lift p-3.5 text-left group block"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-xs text-amber-600">State CET Cell</span>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+            <span className="font-semibold text-xs text-[#FFD47C]">State CET Cell</span>
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[#FFD47C]" />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">Maharashtra State Cell</p>
         </a>
@@ -112,70 +112,70 @@ export default function ReferencesPage() {
           href="https://gate2026.iitg.ac.in/"
           target="_blank"
           rel="noopener noreferrer"
-          className="p-3 rounded-xl border border-border bg-card hover:border-primary/50 text-left transition-all hover:shadow-xs group block col-span-2 sm:col-span-1"
+          className="coffee-glass-card coffee-interactive-lift p-3.5 text-left group block col-span-2 sm:col-span-1"
         >
           <div className="flex items-center justify-between">
-            <span className="font-bold text-xs text-cyan-600">GATE 2026</span>
-            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary" />
+            <span className="font-semibold text-xs text-[#ACC8DC]">GATE 2026</span>
+            <ExternalLink className="w-3.5 h-3.5 text-muted-foreground group-hover:text-[#ACC8DC]" />
           </div>
           <p className="text-[11px] text-muted-foreground mt-1 truncate">IIT Guwahati Portal</p>
         </a>
       </div>
 
       {/* Filter and Search Bar */}
-      <Card className="p-3.5 bg-card/60 backdrop-blur-sm">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
-          <div className="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+      <Card className="p-3.5">
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0">
             <button
               onClick={() => setSelectedType("ALL")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
                 selectedType === "ALL"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card hover:bg-accent text-muted-foreground border-border"
+                  ? "bg-[#FFFAF5] text-[#251913] border-[#FFFAF5] font-semibold"
+                  : "bg-[rgba(255,240,226,0.08)] hover:bg-[rgba(255,240,226,0.14)] text-[#E0D3C8] border-[rgba(255,240,226,0.16)]"
               }`}
             >
               All Types
             </button>
             <button
               onClick={() => setSelectedType("OFFICIAL_BULLETIN")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
                 selectedType === "OFFICIAL_BULLETIN"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card hover:bg-accent text-muted-foreground border-border"
+                  ? "bg-[#FFFAF5] text-[#251913] border-[#FFFAF5] font-semibold"
+                  : "bg-[rgba(255,240,226,0.08)] hover:bg-[rgba(255,240,226,0.14)] text-[#E0D3C8] border-[rgba(255,240,226,0.16)]"
               }`}
             >
               Information Bulletins
             </button>
             <button
               onClick={() => setSelectedType("OFFICIAL_SYLLABUS")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
                 selectedType === "OFFICIAL_SYLLABUS"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card hover:bg-accent text-muted-foreground border-border"
+                  ? "bg-[#FFFAF5] text-[#251913] border-[#FFFAF5] font-semibold"
+                  : "bg-[rgba(255,240,226,0.08)] hover:bg-[rgba(255,240,226,0.14)] text-[#E0D3C8] border-[rgba(255,240,226,0.16)]"
               }`}
             >
               Rationalised Syllabi
             </button>
             <button
               onClick={() => setSelectedType("EXAM_PATTERN")}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all border ${
+              className={`px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all border ${
                 selectedType === "EXAM_PATTERN"
-                  ? "bg-primary text-primary-foreground border-primary"
-                  : "bg-card hover:bg-accent text-muted-foreground border-border"
+                  ? "bg-[#FFFAF5] text-[#251913] border-[#FFFAF5] font-semibold"
+                  : "bg-[rgba(255,240,226,0.08)] hover:bg-[rgba(255,240,226,0.14)] text-[#E0D3C8] border-[rgba(255,240,226,0.16)]"
               }`}
             >
               Pattern Notices
             </button>
           </div>
 
-          <div className="relative w-full sm:w-64">
-            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-2.5" />
+          <div className="relative w-full md:w-64">
+            <Search className="w-3.5 h-3.5 text-muted-foreground absolute left-3 top-3" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search references by title..."
-              className="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-input bg-background focus:ring-1 focus:ring-primary"
+              className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
             />
           </div>
         </div>
@@ -184,18 +184,18 @@ export default function ReferencesPage() {
       {/* References Grid */}
       <div className="space-y-3.5">
         {filteredReferences.map((ref) => (
-          <Card key={ref.id} className="p-5 space-y-3 hover:border-primary/50 transition-all">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-border">
+          <Card key={ref.id} className="p-5 space-y-3 coffee-interactive-lift">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,240,226,0.14)]">
               <div className="space-y-0.5">
                 <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] font-mono">
+                  <Badge variant="outline" className="text-[11px] tabular-nums">
                     {ref.examId.toUpperCase()} {ref.year}
                   </Badge>
-                  <Badge variant="purple" className="text-[10px]">
+                  <Badge variant="purple" className="text-[11px]">
                     {ref.sourceType.replace("_", " ")}
                   </Badge>
                 </div>
-                <h3 className="text-sm sm:text-base font-bold text-foreground mt-1">{ref.title}</h3>
+                <h3 className="text-[15px] font-semibold text-foreground mt-1">{ref.title}</h3>
               </div>
 
               <a
@@ -204,7 +204,7 @@ export default function ReferencesPage() {
                 rel="noopener noreferrer"
                 className="shrink-0"
               >
-                <Button size="sm" variant="outline" className="text-xs h-7 gap-1.5">
+                <Button size="sm" variant="outline" className="text-xs h-8 gap-1.5">
                   <span>Visit Authority Portal</span>
                   <ExternalLink className="w-3 h-3" />
                 </Button>
@@ -215,7 +215,7 @@ export default function ReferencesPage() {
               {ref.description}
             </p>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border text-[11px] text-muted-foreground font-mono">
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[rgba(255,240,226,0.12)] text-[11px] text-muted-foreground tabular-nums">
               <div className="flex items-center gap-1.5">
                 <Building className="w-3.5 h-3.5" />
                 <span>{ref.sourceOrganization}</span>

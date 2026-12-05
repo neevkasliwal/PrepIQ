@@ -89,7 +89,7 @@ export default function AttemptDetailPage() {
           </Link>
 
           <Link href={`/tests/cbt/${attempt.testId}`}>
-            <Button size="sm" className="text-xs gap-1.5 h-8 bg-primary text-white">
+            <Button size="sm" className="text-xs gap-1.5 h-8">
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Reattempt Test</span>
             </Button>
@@ -98,36 +98,36 @@ export default function AttemptDetailPage() {
       </div>
 
       {/* Attempt Score Overview Bar */}
-      <Card className="p-4 bg-muted/30">
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center text-xs">
+      <Card className="p-4">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 text-center text-xs tabular-nums">
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Total Score</span>
-            <div className="text-xl font-black text-foreground font-mono">
+            <span className="text-[11px] text-muted-foreground block font-medium">Total Score</span>
+            <div className="text-xl font-semibold text-foreground">
               {attempt.totalScore} <span className="text-xs text-muted-foreground font-normal">/ {attempt.maxScore}</span>
             </div>
           </div>
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Accuracy</span>
-            <div className="text-xl font-black text-emerald-600 font-mono">{attempt.accuracyPercentage}%</div>
+            <span className="text-[11px] text-muted-foreground block font-medium">Accuracy</span>
+            <div className="text-xl font-semibold text-[#C8E89E]">{attempt.accuracyPercentage}%</div>
           </div>
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Correct (+4)</span>
-            <div className="text-xl font-black text-emerald-600 font-mono">{attempt.correctCount}</div>
+            <span className="text-[11px] text-muted-foreground block font-medium">Correct (+4)</span>
+            <div className="text-xl font-semibold text-[#C8E89E]">{attempt.correctCount}</div>
           </div>
           <div>
-            <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Incorrect (-1)</span>
-            <div className="text-xl font-black text-rose-600 font-mono">{attempt.incorrectCount}</div>
+            <span className="text-[11px] text-muted-foreground block font-medium">Incorrect (-1)</span>
+            <div className="text-xl font-semibold text-[#FFADA0]">{attempt.incorrectCount}</div>
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <span className="text-[10px] text-muted-foreground uppercase block font-semibold">Duration</span>
-            <div className="text-xl font-black text-blue-600 font-mono">{Math.round(attempt.durationSeconds / 60)}m</div>
+            <span className="text-[11px] text-muted-foreground block font-medium">Duration</span>
+            <div className="text-xl font-semibold text-[#ACC8DC]">{Math.round(attempt.durationSeconds / 60)}m</div>
           </div>
         </div>
       </Card>
 
       {/* Question Responses Stream */}
       <div className="space-y-5">
-        <h3 className="text-sm font-bold text-foreground uppercase tracking-wider text-muted-foreground">
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           Item-by-Item Verified Walkthrough ({Object.keys(attempt.responses).length} Questions)
         </h3>
 
@@ -143,34 +143,40 @@ export default function AttemptDetailPage() {
               key={qId}
               className={`p-5 space-y-4 border-l-4 ${
                 isUnattempted
-                  ? "border-l-slate-400"
+                  ? "border-l-[#E0D3C8]"
                   : isCorrect
-                  ? "border-l-emerald-500"
-                  : "border-l-rose-500"
+                  ? "border-l-[#C8E89E]"
+                  : "border-l-[#FFADA0]"
               }`}
             >
               {/* Question Header */}
-              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-border">
-                <div className="flex items-center gap-2">
-                  <Badge variant="outline" className="text-[10px] font-mono">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-[rgba(255,240,226,0.14)]">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant="outline" className="text-[11px] tabular-nums">
                     Question {idx + 1}
                   </Badge>
 
+                  {q.year && (
+                    <Badge variant="outline" className="text-[11px] tabular-nums">
+                      {q.year}
+                    </Badge>
+                  )}
+
                   {isUnattempted ? (
-                    <Badge variant="secondary" className="text-[10px]">Unattempted (0 Marks)</Badge>
+                    <Badge variant="secondary" className="text-[11px]">Unattempted (0 Marks)</Badge>
                   ) : isCorrect ? (
-                    <Badge variant="success" className="text-[10px] gap-1">
+                    <Badge variant="success" className="text-[11px] gap-1">
                       <Check className="w-3 h-3" />
                       <span>Correct (+4 Marks)</span>
                     </Badge>
                   ) : (
-                    <Badge variant="destructive" className="text-[10px] gap-1">
+                    <Badge variant="destructive" className="text-[11px] gap-1">
                       <X className="w-3 h-3" />
                       <span>Incorrect (-1 Mark)</span>
                     </Badge>
                   )}
 
-                  <span className="text-[11px] text-muted-foreground font-mono flex items-center gap-1">
+                  <span className="text-[11px] text-muted-foreground tabular-nums flex items-center gap-1">
                     <Clock className="w-3 h-3" />
                     {resp.timeSpentSeconds}s spent
                   </span>
@@ -183,7 +189,7 @@ export default function AttemptDetailPage() {
                     onClick={() => toggleQuestionBookmark(q.id)}
                     className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
                   >
-                    <Bookmark className={`w-3.5 h-3.5 ${q.bookmarked ? "fill-amber-500 text-amber-500" : ""}`} />
+                    <Bookmark className={`w-3.5 h-3.5 ${q.bookmarked ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`} />
                     <span>{q.bookmarked ? "Bookmarked" : "Bookmark"}</span>
                   </Button>
                 </div>
@@ -196,37 +202,37 @@ export default function AttemptDetailPage() {
 
               {/* Options Breakdown */}
               {q.options && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                   {q.options.map((opt) => {
                     const isStudentChoice = resp.selectedOption === opt.index;
                     const isActualCorrect = q.correctOption === opt.index;
 
-                    let classes = "border-border bg-card text-foreground";
+                    let classes = "border-[rgba(255,240,226,0.16)] bg-[rgba(255,240,226,0.05)] text-foreground";
                     if (isActualCorrect) {
-                      classes = "border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 font-semibold";
+                      classes = "border-[#C8E89E] bg-[rgba(200,232,158,0.16)] text-[#FFFAF5] font-semibold";
                     } else if (isStudentChoice && !isActualCorrect) {
-                      classes = "border-rose-500 bg-rose-50/70 dark:bg-rose-950/40 text-rose-900 dark:text-rose-100 font-semibold";
+                      classes = "border-[#FFADA0] bg-[rgba(255,173,160,0.16)] text-[#FFFAF5] font-semibold";
                     }
 
                     return (
                       <div
                         key={opt.id}
-                        className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-2 ${classes}`}
+                        className={`p-3 rounded-[14px] border text-xs flex items-center justify-between gap-2 ${classes}`}
                       >
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="w-5 h-5 rounded-full bg-muted flex items-center justify-center font-bold text-[10px] shrink-0">
+                          <span className="w-5 h-5 rounded-full bg-[rgba(255,240,226,0.12)] flex items-center justify-center font-semibold text-[11px] shrink-0">
                             {opt.label}
                           </span>
                           <MathView content={opt.text} />
                         </div>
 
                         {isActualCorrect && (
-                          <span className="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-mono font-bold shrink-0">
+                          <span className="text-[11px] bg-[#C8E89E] text-[#251913] px-2.5 py-0.5 rounded-full font-semibold shrink-0">
                             Correct Answer
                           </span>
                         )}
                         {isStudentChoice && !isActualCorrect && (
-                          <span className="text-[10px] bg-rose-600 text-white px-2 py-0.5 rounded font-mono font-bold shrink-0">
+                          <span className="text-[11px] bg-[#FFADA0] text-[#251913] px-2.5 py-0.5 rounded-full font-semibold shrink-0">
                             Your Choice
                           </span>
                         )}
@@ -238,31 +244,31 @@ export default function AttemptDetailPage() {
 
               {/* Numerical Response Breakdown */}
               {q.questionType === "NUMERICAL" && (
-                <div className="p-3 bg-muted/40 rounded-xl space-y-1 text-xs">
+                <div className="p-3 bg-[rgba(255,240,226,0.06)] border border-[rgba(255,240,226,0.14)] rounded-[14px] space-y-1 text-xs">
                   <div className="flex justify-between">
-                    <span>Your Numerical Input: <strong className="font-mono text-foreground">{resp.numericalInput || "None"}</strong></span>
-                    <span>Official Answer Key: <strong className="font-mono text-emerald-600 font-bold">{q.numericalAnswer}</strong></span>
+                    <span>Your Numerical Input: <strong className="tabular-nums text-foreground">{resp.numericalInput || "None"}</strong></span>
+                    <span>Official Answer Key: <strong className="tabular-nums text-[#C8E89E] font-semibold">{q.numericalAnswer}</strong></span>
                   </div>
                 </div>
               )}
 
               {/* Step-by-Step Verified Solution */}
-              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-900/80 border border-border space-y-2 text-xs">
-                <span className="font-bold text-foreground text-xs flex items-center gap-1.5">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <div className="p-4 rounded-[14px] bg-[rgba(255,240,226,0.06)] border border-[rgba(255,240,226,0.14)] space-y-2 text-xs">
+                <span className="font-semibold text-foreground text-xs flex items-center gap-1.5">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-[#C8E89E]" />
                   <span>Step-by-Step Verified Solution</span>
                 </span>
 
-                <div className="space-y-1.5 text-muted-foreground leading-relaxed pt-1">
+                <div className="space-y-1.5 text-[#E0D3C8] leading-relaxed pt-1">
                   {q.stepByStepSolution.map((step, sIdx) => (
                     <div key={sIdx} className="flex items-start gap-1.5">
-                      <span className="font-mono text-muted-foreground">{sIdx + 1}.</span>
+                      <span className="tabular-nums text-[#FFD47C]">{sIdx + 1}.</span>
                       <MathView content={step} />
                     </div>
                   ))}
                 </div>
 
-                <div className="pt-2 border-t border-border text-[10px] text-muted-foreground flex items-center justify-between font-mono">
+                <div className="pt-2 border-t border-[rgba(255,240,226,0.12)] text-[11px] text-muted-foreground flex items-center justify-between flex-wrap gap-2">
                   <span>Source: {q.sourceReference}</span>
                   <span>Status: Verified Official Key</span>
                 </div>

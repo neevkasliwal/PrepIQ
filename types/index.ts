@@ -108,6 +108,8 @@ export interface QuestionItem {
   stepByStepSolution: string[];
   explanationLatex?: string;
   provenance: QuestionProvenance;
+  source?: "pyq" | "ai";
+  sourceUrl?: string;
   parentPyqId?: string;
   sourceDocumentId?: string;
   sourcePage?: number;
@@ -231,19 +233,6 @@ export interface ExamReference {
   chapterId?: string;
   description: string;
   isOfficial: boolean;
-}
-
-export interface FormulaCard {
-  id: string;
-  name: string;
-  formulaLatex: string;
-  explanation: string;
-  variableDefinitions: { symbol: string; meaning: string }[];
-  subjectId: string;
-  chapterId: string;
-  topicId: string;
-  relatedQuestionIds: string[];
-  isBookmarked?: boolean;
 }
 
 export interface BookmarkItem {

@@ -7,6 +7,7 @@ import confetti from "canvas-confetti";
 import { useAppStore } from "@/store/useAppStore";
 import { EXAM_CONFIGURATIONS } from "@/mocks/examConfigurations";
 import { OFFICIAL_PYQ_PAPERS } from "@/mocks/previousYearPapers";
+import { QUIZRR_DEMO_DATA } from "@/mocks/quizrrDemoData";
 import { Test, QuestionItem, QuestionState, QuestionResponse, TestAttempt } from "@/types";
 import { MathView } from "@/components/ui/math-view";
 import { getExamMarking } from "@/utils/scoringEngine";
@@ -357,7 +358,7 @@ export default function CBTExamPage() {
 
   if (!test) {
     return (
-      <div className="p-8 text-center text-white">
+      <div className="min-h-screen bg-[#7D6354] p-8 text-center text-[#FFFAF5]">
         <p>Test not found.</p>
         <Link href="/tests">
           <Button size="sm" className="mt-4">Back to Tests</Button>
@@ -369,44 +370,54 @@ export default function CBTExamPage() {
   // If Test is completed, show Result Summary Screen
   if (isFinished && completedAttempt) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 p-4 md:p-8 flex items-center justify-center">
-        <Card className="max-w-2xl w-full p-6 sm:p-8 bg-slate-900 border-slate-800 text-slate-100 shadow-2xl space-y-6">
+      <div className="min-h-screen bg-[#7D6354] text-[#FFFAF5] p-4 md:p-8 flex items-center justify-center">
+        <div className="max-w-2xl w-full coffee-shell-panel p-6 sm:p-8 space-y-6">
           <div className="text-center space-y-2">
-            <div className="inline-flex w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-400 items-center justify-center mb-1 border border-emerald-500/20">
-              <Trophy className="w-8 h-8" />
+            <div className="inline-flex w-14 h-14 rounded-full coffee-grad-olive text-[#FFFAF5] items-center justify-center mb-1 border border-[rgba(255,240,226,0.22)]">
+              <Trophy className="w-7 h-7" />
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
+            <h1 className="text-[26px] sm:text-[32px] font-semibold tracking-tight text-[#FFFAF5]">
               CBT Examination Completed!
             </h1>
-            <p className="text-xs text-slate-400">{test.title}</p>
+            <p className="text-xs text-[#E0D3C8]">{test.title}</p>
           </div>
 
           {/* Performance Overview Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center space-y-0.5">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold">Total Score</span>
-              <div className="text-2xl font-black text-amber-400 font-mono">
-                {completedAttempt.totalScore} <span className="text-xs text-slate-400">/ {completedAttempt.maxScore}</span>
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="p-3.5 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-center space-y-0.5">
+              <span className="text-[11px] text-[#E0D3C8] font-medium">Total Score</span>
+              <div className="text-2xl font-semibold text-[#FFD47C] tabular-nums">
+                {completedAttempt.totalScore} <span className="text-xs text-[#E0D3C8] font-normal">/ {completedAttempt.maxScore}</span>
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center space-y-0.5">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold">Accuracy</span>
-              <div className="text-2xl font-black text-emerald-400 font-mono">
+            <div className="p-3.5 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-center space-y-0.5">
+              <span className="text-[11px] text-[#E0D3C8] font-medium">All India Rank</span>
+              <div className="text-xl font-semibold text-[#ACC8DC] tabular-nums">
+                AIR {QUIZRR_DEMO_DATA.overallRank}{" "}
+                <span className="text-[11px] text-[#E0D3C8] font-normal">
+                  / {QUIZRR_DEMO_DATA.totalRanks.toLocaleString()}
+                </span>
+              </div>
+            </div>
+
+            <div className="p-3.5 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-center space-y-0.5">
+              <span className="text-[11px] text-[#E0D3C8] font-medium">Accuracy</span>
+              <div className="text-2xl font-semibold text-[#C8E89E] tabular-nums">
                 {completedAttempt.accuracyPercentage}%
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center space-y-0.5">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold">Correct</span>
-              <div className="text-2xl font-black text-white font-mono">
+            <div className="p-3.5 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-center space-y-0.5">
+              <span className="text-[11px] text-[#E0D3C8] font-medium">Correct</span>
+              <div className="text-2xl font-semibold text-[#FFFAF5] tabular-nums">
                 {completedAttempt.correctCount} / {completedAttempt.totalQuestions}
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-800/60 border border-slate-700/60 text-center space-y-0.5">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold">Time Taken</span>
-              <div className="text-2xl font-black text-blue-400 font-mono">
+            <div className="p-3.5 rounded-[16px] bg-[rgba(255,240,226,0.08)] border border-[rgba(255,240,226,0.16)] text-center space-y-0.5 col-span-2 sm:col-span-1">
+              <span className="text-[11px] text-[#E0D3C8] font-medium">Time Taken</span>
+              <div className="text-2xl font-semibold text-[#ACC8DC] tabular-nums">
                 {Math.round(completedAttempt.durationSeconds / 60)}m
               </div>
             </div>
@@ -424,16 +435,16 @@ export default function CBTExamPage() {
               }
             });
             return (
-              <div className="flex items-center justify-around p-3 bg-slate-950/60 rounded-xl border border-slate-800 text-xs">
-                <div className="flex items-center gap-1.5 text-emerald-400 font-mono">
+              <div className="flex flex-wrap items-center justify-around gap-3 p-3.5 bg-[rgba(255,240,226,0.06)] rounded-[16px] border border-[rgba(255,240,226,0.14)] text-xs tabular-nums">
+                <div className="flex items-center gap-1.5 text-[#C8E89E] font-medium">
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{completedAttempt.correctCount} Correct (+{positiveEarned})</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-rose-400 font-mono">
+                <div className="flex items-center gap-1.5 text-[#FFADA0] font-medium">
                   <AlertCircle className="w-4 h-4" />
                   <span>{completedAttempt.incorrectCount} Incorrect (-{negativeLost})</span>
                 </div>
-                <div className="flex items-center gap-1.5 text-slate-400 font-mono">
+                <div className="flex items-center gap-1.5 text-[#E0D3C8] font-medium">
                   <RotateCcw className="w-4 h-4" />
                   <span>{completedAttempt.unattemptedCount} Unattempted (0)</span>
                 </div>
@@ -444,57 +455,58 @@ export default function CBTExamPage() {
           {/* Navigation Action Buttons */}
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <Link href={`/history/${completedAttempt.id}`} className="flex-1">
-              <Button size="lg" className="w-full bg-primary hover:bg-primary/90 text-white font-semibold text-xs gap-2">
+              <Button size="lg" className="w-full text-xs gap-2">
                 <span>Review Step-by-Step Solutions</span>
                 <ArrowRight className="w-4 h-4" />
               </Button>
             </Link>
 
             <Link href="/analytics" className="flex-1">
-              <Button size="lg" variant="outline" className="w-full bg-slate-800 hover:bg-slate-700 border-slate-700 text-white font-semibold text-xs gap-2">
-                <BarChart3 className="w-4 h-4 text-primary" />
+              <Button size="lg" variant="outline" className="w-full text-xs gap-2">
+                <BarChart3 className="w-4 h-4 text-[#FFD47C]" />
                 <span>Open Diagnostic Analytics</span>
               </Button>
             </Link>
           </div>
 
           <div className="text-center">
-            <Link href="/tests" className="text-xs text-slate-400 hover:text-white underline">
+            <Link href="/tests" className="text-xs text-[#E0D3C8] hover:text-[#FFFAF5] underline">
               Return to Examination Catalog
             </Link>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
 
-  // Active CBT Examination View (Distraction-Free)
+  // Active CBT Examination View (Distraction-Free Dark Coffee)
   return (
-    <div className="h-screen flex flex-col bg-slate-900 text-slate-100 select-none overflow-hidden font-sans">
+    <div className="h-screen flex flex-col bg-[#251913] text-[#FFFAF5] select-none overflow-hidden">
       {/* 1. CBT Header Bar */}
-      <header className="h-12 border-b border-slate-800 bg-slate-950 px-4 flex items-center justify-between shrink-0">
+      <header className="h-12 border-b border-[rgba(255,240,226,0.14)] bg-[#1B120E] px-4 flex items-center justify-between shrink-0">
         <div className="flex items-center space-x-3 truncate">
-          <span className="font-mono text-xs font-bold text-blue-400 bg-blue-950/80 px-2.5 py-0.5 rounded border border-blue-800/60">
+          <span className="text-xs font-semibold text-[#FFD47C] bg-[rgba(255,212,124,0.14)] px-2.5 py-0.5 rounded-full border border-[rgba(255,212,124,0.28)]">
             {examConfig.abbreviation} CBT
           </span>
-          <span className="font-semibold text-xs text-slate-200 truncate hidden sm:inline">
+          <span className="font-semibold text-xs text-[#E0D3C8] truncate hidden sm:inline">
             {test.title}
           </span>
         </div>
 
         {/* Center/Right Timer & Submit */}
-        <div className="flex items-center space-x-4">
-          <div className="flex items-center space-x-2 bg-slate-900 px-3 py-1 rounded-lg border border-slate-700 font-mono">
-            <Clock className={`w-4 h-4 ${timeLeftSeconds < 300 ? "text-rose-500 animate-pulse" : "text-amber-400"}`} />
-            <span className={`text-xs font-bold ${timeLeftSeconds < 300 ? "text-rose-400 font-black" : "text-amber-300"}`}>
+        <div className="flex items-center space-x-3">
+          <div className="flex items-center space-x-2 bg-[rgba(255,240,226,0.08)] px-3 py-1 rounded-full border border-[rgba(255,240,226,0.18)] tabular-nums">
+            <Clock className={`w-4 h-4 ${timeLeftSeconds < 300 ? "text-[#FFADA0] animate-pulse" : "text-[#FFD47C]"}`} />
+            <span className={`text-xs font-semibold ${timeLeftSeconds < 300 ? "text-[#FFADA0]" : "text-[#FFD47C]"}`}>
               {formatTimer(timeLeftSeconds)}
             </span>
           </div>
 
           <Button
             size="sm"
+            variant="destructive"
             onClick={() => setIsSubmitModalOpen(true)}
-            className="h-7 px-3 text-xs bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-xs"
+            className="h-7 px-3 text-xs"
           >
             Submit Test
           </Button>
@@ -502,29 +514,34 @@ export default function CBTExamPage() {
       </header>
 
       {/* 2. Main CBT Workplace (Question Area + Question Palette Sidebar) */}
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex flex-col lg:flex-row overflow-hidden">
         {/* Left: Question Presentation Area */}
-        <div className="flex-1 flex flex-col justify-between overflow-y-auto p-4 md:p-6 bg-slate-900">
+        <div className="flex-1 flex flex-col justify-between overflow-y-auto p-4 md:p-6 bg-[#251913]">
           <div className="space-y-4 max-w-4xl">
             {/* Question Header: Number, Marks, Type */}
-            <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-              <div className="flex items-center gap-2">
-                <span className="text-sm font-bold text-white bg-slate-800 px-3 py-1 rounded-lg border border-slate-700">
+            <div className="flex items-center justify-between pb-3 border-b border-[rgba(255,240,226,0.14)]">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-semibold text-[#FFFAF5] bg-[rgba(255,240,226,0.1)] px-3 py-1 rounded-full border border-[rgba(255,240,226,0.18)] tabular-nums">
                   Question {currentIndex + 1}
                 </span>
-                <span className="text-xs text-slate-400 font-mono">
+                <span className="text-xs text-[#E0D3C8]">
                   {currentQuestion?.questionType.replace("_", " ")}
                 </span>
+                {currentQuestion?.year && (
+                  <span className="text-[11px] tabular-nums bg-[rgba(255,240,226,0.08)] text-[#E0D3C8] border border-[rgba(255,240,226,0.14)] px-2 py-0.5 rounded-full">
+                    {currentQuestion.year}
+                  </span>
+                )}
               </div>
 
               {(() => {
                 const qMarking = getExamMarking(test?.examId || selectedExamId, currentQuestion?.subjectId);
                 return (
-                  <div className="flex items-center gap-2 text-xs font-mono">
-                    <span className="text-emerald-400 font-semibold bg-emerald-950/40 px-2 py-0.5 rounded border border-emerald-900/50">
+                  <div className="flex items-center gap-2 text-xs tabular-nums">
+                    <span className="text-[#C8E89E] font-semibold bg-[rgba(200,232,158,0.14)] px-2.5 py-0.5 rounded-full border border-[rgba(200,232,158,0.3)]">
                       +{qMarking.positive.toFixed(2)}
                     </span>
-                    <span className="text-rose-400 font-semibold bg-rose-950/40 px-2 py-0.5 rounded border border-rose-900/50">
+                    <span className="text-[#FFADA0] font-semibold bg-[rgba(255,173,160,0.14)] px-2.5 py-0.5 rounded-full border border-[rgba(255,173,160,0.3)]">
                       -{qMarking.negative.toFixed(2)}
                     </span>
                   </div>
@@ -533,7 +550,7 @@ export default function CBTExamPage() {
             </div>
 
             {/* Question Statement with KaTeX */}
-            <div className="text-sm sm:text-base text-slate-100 font-medium leading-relaxed py-2">
+            <div className="text-sm sm:text-base text-[#FFFAF5] font-medium leading-relaxed py-2">
               {currentQuestion && <MathView content={currentQuestion.statement} />}
             </div>
 
@@ -548,17 +565,17 @@ export default function CBTExamPage() {
                       key={opt.id}
                       type="button"
                       onClick={() => handleSelectOption(opt.index)}
-                      className={`w-full p-3.5 rounded-xl border text-left text-xs sm:text-sm transition-all flex items-start gap-3 cursor-pointer ${
+                      className={`w-full p-3.5 rounded-[16px] border text-left text-xs sm:text-sm transition-all flex items-start gap-3 cursor-pointer ${
                         isSelected
-                          ? "border-blue-500 bg-blue-950/60 text-white font-medium shadow-sm"
-                          : "border-slate-800 bg-slate-950/50 text-slate-300 hover:bg-slate-800/60"
+                          ? "border-[#FFD47C] bg-[rgba(255,212,124,0.16)] text-[#FFFAF5] font-medium"
+                          : "border-[rgba(255,240,226,0.14)] bg-[rgba(255,240,226,0.05)] text-[#E0D3C8] hover:bg-[rgba(255,240,226,0.1)]"
                       }`}
                     >
                       <span
-                        className={`w-6 h-6 rounded-full flex items-center justify-center font-bold text-xs shrink-0 transition-colors ${
+                        className={`w-6 h-6 rounded-full flex items-center justify-center font-semibold text-xs shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-blue-500 text-white"
-                            : "bg-slate-800 text-slate-400"
+                            ? "bg-[#FFFAF5] text-[#251913]"
+                            : "bg-[rgba(255,240,226,0.12)] text-[#E0D3C8]"
                         }`}
                       >
                         {opt.label}
@@ -574,8 +591,8 @@ export default function CBTExamPage() {
 
             {/* Numerical Answer Type Input */}
             {currentQuestion?.questionType === "NUMERICAL" && (
-              <div className="p-4 bg-slate-950/70 border border-slate-800 rounded-xl space-y-2 max-w-sm">
-                <label className="text-xs font-semibold text-slate-300 block">
+              <div className="p-4 bg-[rgba(255,240,226,0.06)] border border-[rgba(255,240,226,0.16)] rounded-[16px] space-y-2 max-w-sm">
+                <label className="text-xs font-medium text-[#E0D3C8] block">
                   Numerical Entry (Section B):
                 </label>
                 <input
@@ -584,9 +601,9 @@ export default function CBTExamPage() {
                   placeholder="Enter numerical answer..."
                   value={currentResponse?.numericalInput || ""}
                   onChange={(e) => handleNumericalInput(e.target.value)}
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-slate-700 bg-slate-900 text-white font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full px-3 py-2 text-sm tabular-nums min-h-[40px]"
                 />
-                <span className="text-[10px] text-slate-500 block">
+                <span className="text-[11px] text-[#E0D3C8]/80 block">
                   Round to nearest integer or 2 decimal places as per examination instructions.
                 </span>
               </div>
@@ -594,13 +611,13 @@ export default function CBTExamPage() {
           </div>
 
           {/* 3. Bottom Action Bar */}
-          <div className="pt-4 mt-6 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+          <div className="pt-4 mt-6 border-t border-[rgba(255,240,226,0.14)] flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-wrap">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleMarkForReviewAndNext}
-                className="text-xs h-8 bg-purple-950/50 hover:bg-purple-900/60 text-purple-300 border-purple-800/80 font-medium"
+                className="text-xs bg-[rgba(150,45,107,0.22)] hover:bg-[rgba(150,45,107,0.34)] text-[#FFFAF5] border-[rgba(255,240,226,0.2)]"
               >
                 Mark for Review & Next
               </Button>
@@ -609,7 +626,7 @@ export default function CBTExamPage() {
                 variant="ghost"
                 size="sm"
                 onClick={handleClearResponse}
-                className="text-xs h-8 text-slate-400 hover:text-white"
+                className="text-xs text-[#E0D3C8] hover:text-[#FFFAF5]"
               >
                 Clear Response
               </Button>
@@ -621,7 +638,7 @@ export default function CBTExamPage() {
                 size="sm"
                 disabled={currentIndex === 0}
                 onClick={() => goToQuestion(currentIndex - 1)}
-                className="text-xs h-8 bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700"
+                className="text-xs"
               >
                 <ChevronLeft className="w-3.5 h-3.5 mr-1" />
                 <span>Previous</span>
@@ -630,7 +647,7 @@ export default function CBTExamPage() {
               <Button
                 size="sm"
                 onClick={handleSaveAndNext}
-                className="text-xs h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-sm"
+                className="text-xs bg-[#C8E89E] hover:bg-[#b5d98a] text-[#251913] font-semibold"
               >
                 <span>Save & Next</span>
                 <ChevronRight className="w-3.5 h-3.5 ml-1" />
@@ -640,41 +657,41 @@ export default function CBTExamPage() {
         </div>
 
         {/* Right: Question Palette Sidebar */}
-        <aside className="w-72 md:w-80 border-l border-slate-800 bg-slate-950 p-4 flex flex-col justify-between shrink-0 select-none overflow-y-auto">
+        <aside className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-[rgba(255,240,226,0.14)] bg-[#1B120E] p-4 flex flex-col justify-between shrink-0 select-none overflow-y-auto max-h-64 lg:max-h-none">
           <div className="space-y-4">
             {/* Student Profile Snapshot in CBT */}
-            <div className="flex items-center space-x-2.5 pb-3 border-b border-slate-800">
-              <div className="w-8 h-8 rounded-full bg-blue-600 flex items-center justify-center font-bold text-xs text-white">
+            <div className="flex items-center space-x-2.5 pb-3 border-b border-[rgba(255,240,226,0.14)]">
+              <div className="w-8 h-8 rounded-full coffee-grad-amber flex items-center justify-center font-semibold text-xs text-[#FFFAF5] border border-[rgba(255,240,226,0.22)]">
                 AS
               </div>
               <div>
-                <p className="text-xs font-bold text-white leading-none">{currentUser.name}</p>
-                <p className="text-[10px] text-slate-400 mt-0.5">Roll No: 2025-JEE-9812</p>
+                <p className="text-xs font-semibold text-[#FFFAF5] leading-none">{currentUser.name}</p>
+                <p className="text-[11px] text-[#E0D3C8] mt-0.5 tabular-nums">Roll No: 2025-JEE-9812</p>
               </div>
             </div>
 
             {/* Palette Status Legend */}
-            <div className="grid grid-cols-2 gap-2 text-[10px] font-medium text-slate-300">
+            <div className="grid grid-cols-2 gap-2 text-[11px] font-medium text-[#E0D3C8]">
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded bg-emerald-600 text-white flex items-center justify-center font-bold text-[9px]">
+                <span className="w-4 h-4 rounded bg-[#C8E89E] text-[#251913] flex items-center justify-center font-bold text-[10px] tabular-nums">
                   {paletteSummary.answered}
                 </span>
                 <span>Answered</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded bg-rose-600 text-white flex items-center justify-center font-bold text-[9px]">
+                <span className="w-4 h-4 rounded bg-[#FFADA0] text-[#251913] flex items-center justify-center font-bold text-[10px] tabular-nums">
                   {paletteSummary.notAnswered}
                 </span>
                 <span>Not Answered</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded bg-purple-600 text-white flex items-center justify-center font-bold text-[9px]">
+                <span className="w-4 h-4 rounded coffee-grad-plum text-[#FFFAF5] flex items-center justify-center font-bold text-[10px] tabular-nums">
                   {paletteSummary.marked}
                 </span>
                 <span>Marked for Review</span>
               </div>
               <div className="flex items-center gap-1.5">
-                <span className="w-4 h-4 rounded bg-slate-700 text-slate-300 flex items-center justify-center font-bold text-[9px]">
+                <span className="w-4 h-4 rounded bg-[rgba(255,240,226,0.12)] text-[#E0D3C8] flex items-center justify-center font-bold text-[10px] tabular-nums">
                   {paletteSummary.notVisited}
                 </span>
                 <span>Not Visited</span>
@@ -682,8 +699,8 @@ export default function CBTExamPage() {
             </div>
 
             {/* Question Palette Grid */}
-            <div className="space-y-2 pt-2 border-t border-slate-800">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+            <div className="space-y-2 pt-2 border-t border-[rgba(255,240,226,0.14)]">
+              <span className="text-[11px] font-semibold text-[#E0D3C8] uppercase tracking-wider block">
                 Question Palette ({test.questions.length})
               </span>
 
@@ -692,15 +709,15 @@ export default function CBTExamPage() {
                   const state = responses[q.id]?.state || "NOT_VISITED";
                   const isCurrent = currentIndex === qIdx;
 
-                  let colorClass = "bg-slate-700 text-slate-300 hover:bg-slate-600";
+                  let colorClass = "bg-[rgba(255,240,226,0.1)] text-[#E0D3C8] hover:bg-[rgba(255,240,226,0.18)]";
                   if (state === "ANSWERED") {
-                    colorClass = "bg-emerald-600 text-white hover:bg-emerald-500 font-bold";
+                    colorClass = "bg-[#C8E89E] text-[#251913] hover:bg-[#b5d98a] font-semibold";
                   } else if (state === "NOT_ANSWERED") {
-                    colorClass = "bg-rose-600 text-white hover:bg-rose-500 font-bold";
+                    colorClass = "bg-[#FFADA0] text-[#251913] hover:bg-[#f29b8e] font-semibold";
                   } else if (state === "MARKED_FOR_REVIEW") {
-                    colorClass = "bg-purple-600 text-white hover:bg-purple-500 font-bold";
+                    colorClass = "coffee-grad-plum text-[#FFFAF5] font-semibold";
                   } else if (state === "ANSWERED_AND_MARKED") {
-                    colorClass = "bg-purple-600 text-white border-2 border-emerald-400 font-bold";
+                    colorClass = "coffee-grad-plum text-[#FFFAF5] border-2 border-[#C8E89E] font-semibold";
                   }
 
                   return (
@@ -708,8 +725,8 @@ export default function CBTExamPage() {
                       key={q.id}
                       type="button"
                       onClick={() => goToQuestion(qIdx)}
-                      className={`h-9 rounded-lg text-xs font-mono transition-all flex items-center justify-center relative cursor-pointer ${colorClass} ${
-                        isCurrent ? "ring-2 ring-white ring-offset-2 ring-offset-slate-900 scale-105" : ""
+                      className={`h-9 rounded-[10px] text-xs tabular-nums transition-all flex items-center justify-center relative cursor-pointer ${colorClass} ${
+                        isCurrent ? "ring-2 ring-[#FFFAF5] ring-offset-2 ring-offset-[#1B120E]" : ""
                       }`}
                     >
                       {qIdx + 1}
@@ -721,10 +738,11 @@ export default function CBTExamPage() {
           </div>
 
           {/* Quick Submit Test Button */}
-          <div className="pt-3 border-t border-slate-800">
+          <div className="pt-3 border-t border-[rgba(255,240,226,0.14)] mt-3">
             <Button
+              variant="destructive"
               onClick={() => setIsSubmitModalOpen(true)}
-              className="w-full text-xs h-9 bg-rose-600 hover:bg-rose-700 text-white font-semibold shadow-sm"
+              className="w-full text-xs"
             >
               Submit CBT Examination
             </Button>
@@ -734,55 +752,56 @@ export default function CBTExamPage() {
 
       {/* Submission Confirmation Modal */}
       <Dialog open={isSubmitModalOpen} onOpenChange={setIsSubmitModalOpen}>
-        <DialogContent className="max-w-md bg-slate-900 border-slate-800 text-slate-100">
+        <DialogContent className="max-w-md">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-white flex items-center gap-2">
-              <Send className="w-5 h-5 text-rose-500" />
+            <DialogTitle className="text-[17px] font-semibold flex items-center gap-2 pr-6">
+              <Send className="w-5 h-5 text-[#FFADA0]" />
               <span>Confirm Test Submission</span>
             </DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4 py-2 text-xs">
-            <p className="text-slate-300">
+            <p className="text-[#E0D3C8]">
               Are you sure you want to conclude this computer-based examination? You will not be able to modify your responses after submitting.
             </p>
 
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 space-y-2 font-mono">
+            <div className="p-3.5 bg-[rgba(255,240,226,0.06)] rounded-[14px] border border-[rgba(255,240,226,0.16)] space-y-2 tabular-nums">
               <div className="flex justify-between">
-                <span className="text-slate-400">Total Questions:</span>
-                <span className="text-white font-bold">{test.questions.length}</span>
+                <span className="text-[#E0D3C8]">Total Questions:</span>
+                <span className="text-[#FFFAF5] font-semibold">{test.questions.length}</span>
               </div>
-              <div className="flex justify-between text-emerald-400">
+              <div className="flex justify-between text-[#C8E89E]">
                 <span>Answered:</span>
-                <span className="font-bold">{paletteSummary.answered + paletteSummary.markedAnswered}</span>
+                <span className="font-semibold">{paletteSummary.answered + paletteSummary.markedAnswered}</span>
               </div>
-              <div className="flex justify-between text-rose-400">
+              <div className="flex justify-between text-[#FFADA0]">
                 <span>Not Answered:</span>
-                <span className="font-bold">{paletteSummary.notAnswered}</span>
+                <span className="font-semibold">{paletteSummary.notAnswered}</span>
               </div>
-              <div className="flex justify-between text-purple-400">
+              <div className="flex justify-between text-[#FFD47C]">
                 <span>Marked for Review:</span>
-                <span className="font-bold">{paletteSummary.marked}</span>
+                <span className="font-semibold">{paletteSummary.marked}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-[#E0D3C8]">
                 <span>Not Visited:</span>
-                <span className="font-bold">{paletteSummary.notVisited}</span>
+                <span className="font-semibold">{paletteSummary.notVisited}</span>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[rgba(255,240,226,0.14)]">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => setIsSubmitModalOpen(false)}
-                className="bg-slate-800 hover:bg-slate-700 text-white border-slate-700 text-xs"
+                className="text-xs"
               >
                 Return to Exam
               </Button>
               <Button
+                variant="destructive"
                 size="sm"
                 onClick={() => handleSubmitTest(false)}
-                className="bg-rose-600 hover:bg-rose-700 text-white font-semibold text-xs"
+                className="text-xs"
               >
                 Yes, Submit Final Responses
               </Button>

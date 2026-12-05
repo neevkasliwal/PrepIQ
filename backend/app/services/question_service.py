@@ -1,17 +1,22 @@
 import uuid
 import random
+import re
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
 import sympy as sp
 
 from backend.app.models.entities import Question, Chapter, Subject
+from backend.app.services.chapter_generators import synthesize_unique_question
 from backend.app.schemas.entities import (
     QuestionItemSchema,
     QuestionOptionSchema,
     QuestionGenerateRequest,
     QuestionVariationRequest
 )
+
+def normalize_question_text(text: str) -> str:
+    return re.sub(r"\s+", " ", re.sub(r"[^a-z0-9\s]", " ", (text or "").lower())).strip()
 
 def get_pyqs(
     db: Session,
@@ -22,7 +27,7 @@ def get_pyqs(
     difficulty: Optional[str] = None,
     search: Optional[str] = None
 ) -> List[QuestionItemSchema]:
-    query = db.query(Question).filter(Question.provenance == "ORIGINAL_PYQ")
+    query = db.query(Question).filter(Question.source == "pyq")
     
     if exam_id and exam_id != "ALL":
         query = query.filter(Question.exam_id == exam_id)
@@ -43,6 +48,24 @@ def get_pyqs(
 
     questions = query.all()
     return [to_question_schema(q) for q in questions]
+
+def get_questions(
+    db: Session,
+    exam_id: Optional[str] = None,
+    subject_id: Optional[str] = None,
+    chapter_id: Optional[str] = None,
+    source: Optional[str] = None,
+) -> List[QuestionItemSchema]:
+    query = db.query(Question)
+    if exam_id and exam_id != "ALL":
+        query = query.filter(Question.exam_id == exam_id)
+    if subject_id and subject_id != "ALL":
+        query = query.filter(Question.subject_id == subject_id)
+    if chapter_id and chapter_id != "ALL":
+        query = query.filter(Question.chapter_id == chapter_id)
+    if source in ("pyq", "ai"):
+        query = query.filter(Question.source == source)
+    return [to_question_schema(q) for q in query.order_by(Question.created_at.desc()).all()]
 
 def get_question_by_id(db: Session, question_id: str) -> Optional[QuestionItemSchema]:
     q = db.query(Question).filter(Question.id == question_id).first()
@@ -538,24 +561,56 @@ def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> Li
     3. Synthesizes mathematically and scientifically accurate questions with full LaTeX and step-by-step solutions.
     4. Persists and returns generated questions.
     """
+    target_chap_id = req.chapterId
+    parent_q = db.query(Question).filter(Question.id == req.parentPyqId).first() if req.parentPyqId else None
+
+    # Use stored PYQs for this chapter as style & difficulty reference
+    stored_chapter_pyqs = (
+        db.query(Question)
+        .filter(Question.chapter_id == target_chap_id, Question.source == "pyq")
+        .all()
+        if target_chap_id
+        else []
+    )
+    ref_pyq = parent_q or (stored_chapter_pyqs[0] if stored_chapter_pyqs else None)
+
     chapter_name = req.chapterName
-    if not chapter_name and req.chapterId:
-        chapter = db.query(Chapter).filter(Chapter.id == req.chapterId).first()
+    if not chapter_name and (target_chap_id or (ref_pyq and ref_pyq.chapter_id)):
+        lookup_chap_id = target_chap_id or (ref_pyq.chapter_id if ref_pyq else None)
+        chapter = db.query(Chapter).filter(Chapter.id == lookup_chap_id).first() if lookup_chap_id else None
         chapter_name = chapter.name if chapter else "Target Concepts"
     if not chapter_name:
         chapter_name = "Target Chapter"
 
-    topic_name = req.topicName or req.topicId or ""
+    topic_name = req.topicName or req.topicId or (ref_pyq.source_reference if ref_pyq else "") or ""
+    effective_difficulty = req.difficulty or (ref_pyq.difficulty if ref_pyq else "MEDIUM")
 
-    # Find matching topic templates
+    # Track normalized text already present in this chapter to prevent duplicates
+    existing_in_chapter = (
+        db.query(Question.statement)
+        .filter(Question.chapter_id == (target_chap_id or "chap-lom"))
+        .all()
+        if (target_chap_id or True)
+        else []
+    )
+    seen_normalized = {normalize_question_text(row[0]) for row in existing_in_chapter if row and row[0]}
+
+    # Find matching topic templates (only unused ones, never repeating)
     matched_templates = find_topic_matched_templates(chapter_name, topic_name)
+    unused_templates = [
+        t for t in matched_templates
+        if normalize_question_text(t["statement"]) not in seen_normalized
+    ]
     generated_items = []
+    provenance_tag = "GENERATED_SIMILAR"
+    synth_counter = 0
 
     for i in range(req.count):
-        q_id = f"gen-{uuid.uuid4().hex[:8]}"
+        question_data = None
 
-        if matched_templates:
-            tmpl = matched_templates[i % len(matched_templates)]
+        if unused_templates:
+            tmpl = unused_templates.pop(0)
+            q_id = f"gen-{uuid.uuid4().hex[:8]}"
             labels = ["A", "B", "C", "D"]
             options = [
                 QuestionOptionSchema(
@@ -573,130 +628,87 @@ def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> Li
                 "id": q_id,
                 "examId": req.examId,
                 "subjectId": req.subjectId,
-                "chapterId": req.chapterId or f"chap-{uuid.uuid4().hex[:6]}",
-                "topicId": req.topicId or f"top-{uuid.uuid4().hex[:6]}",
+                "chapterId": req.chapterId or (ref_pyq.chapter_id if ref_pyq else f"chap-{uuid.uuid4().hex[:6]}"),
+                "topicId": req.topicId or (ref_pyq.topic_id if ref_pyq else f"top-{uuid.uuid4().hex[:6]}"),
                 "questionType": "SINGLE_CORRECT",
-                "difficulty": req.difficulty,
+                "difficulty": effective_difficulty,
                 "statement": tmpl["statement"],
                 "statementLatex": tmpl.get("statementLatex", tmpl["statement"]),
                 "options": options,
                 "correctOption": tmpl["correctOption"],
                 "stepByStepSolution": tmpl["solution"],
                 "explanationLatex": tmpl["solution"][0],
-                "provenance": "GENERATED_TOPIC_DRILL",
-                "parentPyqId": req.parentPyqId,
+                "provenance": provenance_tag,
+                "source": "ai",
+                "sourceUrl": None,
+                "parentPyqId": ref_pyq.id if ref_pyq else req.parentPyqId,
                 "sourceDocumentId": req.sourceDocumentId,
-                "sourceReference": f"PrepIQ Engine • {chapter_name} • Topic: {tmpl['topic']}",
+                "sourceReference": f"{chapter_name} Practice",
                 "verificationStatus": "VERIFIED"
             }
         else:
-            # Deterministic problem with SymPy verification
-            is_numerical = (i % 3 == 2)
-            if is_numerical:
-                mass = random.choice([2, 4, 5, 8, 10])
-                angle = 30
-                mu = 0.5
-                g = 9.8
-                f_val = round(mass * g * (0.5 + mu * 0.866), 1)
-                validate_math_consistency(f"F={mass}*9.8*(0.5+0.5*0.866)", f_val)
+            # Parameterized unique question synthesis avoiding all existing normalized texts
+            for retry in range(60):
+                candidate = synthesize_unique_question(
+                    attempt=synth_counter + retry,
+                    exam_id=req.examId,
+                    subject_id=req.subjectId,
+                    chapter_id=target_chap_id or (ref_pyq.chapter_id if ref_pyq else "chap-lom"),
+                    chapter_name=chapter_name,
+                    difficulty=effective_difficulty,
+                )
+                cand_norm = normalize_question_text(candidate["statement"])
+                if cand_norm not in seen_normalized:
+                    question_data = candidate
+                    synth_counter += retry + 1
+                    break
 
-                statement = f"A body of mass m = {mass} kg is pulled up a plane inclined at {angle}° with the horizontal. If the coefficient of friction is μ = {mu}, the minimum force parallel to the incline required to move the body upwards is (Take g = 9.8 m/s²):"
-                statement_latex = f"A body of mass $m = {mass}\\text{{ kg}}$ is pulled up a plane inclined at $\\theta = {angle}^\\circ$. If $\\mu = {mu}$, find the required force $F$ parallel to the plane (in $\\text{{N}}$):"
-                
-                question_data = {
-                    "id": q_id,
-                    "examId": req.examId,
-                    "subjectId": req.subjectId,
-                    "chapterId": req.chapterId or "chap-lom",
-                    "topicId": req.topicId or "top-friction",
-                    "questionType": "NUMERICAL",
-                    "difficulty": req.difficulty,
-                    "statement": statement,
-                    "statementLatex": statement_latex,
-                    "numericalAnswer": f_val,
-                    "numericalRange": [round(f_val - 0.2, 2), round(f_val + 0.2, 2)],
-                    "stepByStepSolution": [
-                        f"Equation of motion along the incline: $F = mg\\sin\\theta + f_s$",
-                        f"Normal force: $N = mg\\cos\\theta = ({mass})(9.8)\\cos 30^\\circ = {round(mass*9.8*0.866, 2)}\\text{{ N}}$",
-                        f"Frictional force: $f_s = \\mu N = ({mu})({round(mass*9.8*0.866, 2)}) = {round(mu*mass*9.8*0.866, 2)}\\text{{ N}}$",
-                        f"Resulting force: $F = {round(mass*9.8*0.5, 2)} + {round(mu*mass*9.8*0.866, 2)} = {f_val}\\text{{ N}}$"
-                    ],
-                    "explanationLatex": f"$$F = mg(\\sin\\theta + \\mu\\cos\\theta) = {f_val}\\text{{ N}}$$",
-                    "provenance": "GENERATED_SIMILAR",
-                    "parentPyqId": req.parentPyqId,
-                    "sourceDocumentId": req.sourceDocumentId,
-                    "sourceReference": f"AI Synthesized • {chapter_name} • Verification: SymPy Validated",
-                    "verificationStatus": "VERIFIED"
-                }
-            else:
-                options_pool = [
-                    {"text": "12.5 N", "latex": "$12.5\\text{ N}$"},
-                    {"text": "24.5 N", "latex": "$24.5\\text{ N}$"},
-                    {"text": "36.8 N", "latex": "$36.8\\text{ N}$"},
-                    {"text": "49.0 N", "latex": "$49.0\\text{ N}$"}
-                ]
-                correct_idx = random.randint(0, 3)
-                options = []
-                labels = ["A", "B", "C", "D"]
-                for idx, opt in enumerate(options_pool):
-                    options.append(QuestionOptionSchema(
-                        id=f"opt-{uuid.uuid4().hex[:6]}",
-                        index=idx,
-                        label=labels[idx],
-                        text=opt["text"],
-                        textLatex=opt["latex"],
-                        isCorrect=(idx == correct_idx)
-                    ))
+            if question_data is None:
+                # Guaranteed unique fallback if retry budget exhausted
+                question_data = synthesize_unique_question(
+                    attempt=synth_counter + i + random.randint(100, 999),
+                    exam_id=req.examId,
+                    subject_id=req.subjectId,
+                    chapter_id=target_chap_id or "chap-lom",
+                    chapter_name=chapter_name,
+                    difficulty=effective_difficulty,
+                )
+                synth_counter += 1
 
-                question_data = {
-                    "id": q_id,
-                    "examId": req.examId,
-                    "subjectId": req.subjectId,
-                    "chapterId": req.chapterId or "chap-lom",
-                    "topicId": req.topicId or "top-friction",
-                    "questionType": "SINGLE_CORRECT",
-                    "difficulty": req.difficulty,
-                    "statement": f"A stationary object placed on a rough horizontal surface experiences a limiting static friction force of 24.5 N. When a horizontal force of 30 N is applied, the resultant net acceleration is 1.1 m/s². The mass of the body is:",
-                    "statementLatex": "A body on a rough horizontal surface has limiting static friction $f_s = 24.5\\text{ N}$. Under horizontal force $F = 30\\text{ N}$, net acceleration $a = 1.1\\text{ m/s}^2$. The mass $m$ is:",
-                    "options": options,
-                    "correctOption": correct_idx,
-                    "stepByStepSolution": [
-                        "Net accelerating force: $F_{net} = F - f_k$",
-                        "Assuming kinetic friction equals limiting static friction: $F_{net} = 30 - 24.5 = 5.5\\text{ N}$",
-                        "Applying Newton's 2nd Law: $m = \\frac{F_{net}}{a} = \\frac{5.5}{1.1} = 5.0\\text{ kg}$"
-                    ],
-                    "explanationLatex": "$$m = \\frac{F - f_k}{a} = 5.0\\text{ kg}$$",
-                    "provenance": "GENERATED_SIMILAR",
-                    "parentPyqId": req.parentPyqId,
-                    "sourceDocumentId": req.sourceDocumentId,
-                    "sourceReference": f"AI Synthesized • {chapter_name} • Topic: {topic_name or 'General Concepts'}",
-                    "verificationStatus": "VERIFIED"
-                }
+        if ref_pyq and not question_data.get("parentPyqId"):
+            question_data["parentPyqId"] = ref_pyq.id
+        if req.sourceDocumentId and not question_data.get("sourceDocumentId"):
+            question_data["sourceDocumentId"] = req.sourceDocumentId
 
-        # Persist generated question in database
-        db_q = Question(
-            id=question_data["id"],
-            exam_id=question_data["examId"],
-            subject_id=question_data["subjectId"],
-            chapter_id=question_data["chapterId"],
-            topic_id=question_data["topicId"],
-            question_type=question_data["questionType"],
-            difficulty=question_data["difficulty"],
-            statement=question_data["statement"],
-            statement_latex=question_data.get("statementLatex"),
-            options=[opt.dict() for opt in question_data.get("options", [])],
-            correct_option=question_data.get("correctOption"),
-            numerical_answer=question_data.get("numericalAnswer"),
-            numerical_range=question_data.get("numericalRange"),
-            step_by_step_solution=question_data.get("stepByStepSolution", []),
-            explanation_latex=question_data.get("explanationLatex"),
-            provenance=question_data["provenance"],
-            parent_pyq_id=question_data.get("parentPyqId"),
-            source_document_id=question_data.get("sourceDocumentId"),
-            source_reference=question_data.get("sourceReference"),
-            verification_status="VERIFIED"
-        )
-        db.add(db_q)
+        norm_text = normalize_question_text(question_data["statement"])
+        if norm_text not in seen_normalized:
+            seen_normalized.add(norm_text)
+            db_q = Question(
+                id=question_data["id"],
+                exam_id=question_data["examId"],
+                subject_id=question_data["subjectId"],
+                chapter_id=question_data["chapterId"],
+                topic_id=question_data["topicId"],
+                question_type=question_data["questionType"],
+                difficulty=question_data["difficulty"],
+                statement=question_data["statement"],
+                statement_latex=question_data.get("statementLatex"),
+                options=[opt.dict() if hasattr(opt, "dict") else opt for opt in question_data.get("options", [])],
+                correct_option=question_data.get("correctOption"),
+                numerical_answer=question_data.get("numericalAnswer"),
+                numerical_range=question_data.get("numericalRange"),
+                step_by_step_solution=question_data.get("stepByStepSolution", []),
+                explanation_latex=question_data.get("explanationLatex"),
+                provenance=question_data["provenance"],
+                source="ai",
+                source_url=None,
+                parent_pyq_id=question_data.get("parentPyqId"),
+                source_document_id=question_data.get("sourceDocumentId"),
+                source_reference=question_data.get("sourceReference"),
+                verification_status="VERIFIED"
+            )
+            db.add(db_q)
+
         generated_items.append(QuestionItemSchema(**question_data))
 
     db.commit()
@@ -752,6 +764,8 @@ def to_question_schema(q: Question) -> QuestionItemSchema:
         stepByStepSolution=q.step_by_step_solution or [],
         explanationLatex=q.explanation_latex,
         provenance=q.provenance or "ORIGINAL_PYQ",
+        source="pyq" if (getattr(q, "source", None) == "pyq" or (not getattr(q, "source", None) and q.provenance == "ORIGINAL_PYQ")) else "ai",
+        sourceUrl=getattr(q, "source_url", None),
         parentPyqId=q.parent_pyq_id,
         sourceDocumentId=q.source_document_id,
         sourcePage=q.source_page,

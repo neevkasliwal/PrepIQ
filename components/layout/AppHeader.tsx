@@ -1,160 +1,302 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
-import { EXAMINATIONS_LIST } from "@/mocks/examinations";
-import { ExamId } from "@/types";
+import { cn } from "@/utils/cn";
 import {
   ChevronDown,
-  Moon,
-  Sun,
-  Search,
-  Bell,
   Sparkles,
-  Layers,
-  Check,
-  GraduationCap
+  GraduationCap,
+  LayoutDashboard,
+  FolderOpen,
+  HelpCircle,
+  FileText,
+  BarChart3,
+  AlertOctagon,
+  History,
+  Bookmark,
+  BookOpenCheck,
+  LogOut
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
+interface NavItem {
+  name: string;
+  mobileLabel: string;
+  href: string;
+  icon: React.ComponentType<{ className?: string }>;
+  badge?: string | number;
+  highlight?: boolean;
+}
+
 export const AppHeader: React.FC = () => {
-  const { selectedExamId, setSelectedExam, theme, setTheme, currentUser } = useAppStore();
-  const [examDropdownOpen, setExamDropdownOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const { currentUser, documents, bookmarks, logout } = useAppStore((state) => ({
+    currentUser: state.currentUser,
+    documents: state.documents,
+    bookmarks: state.bookmarks,
+    logout: state.logout,
+  }));
 
-  const activeExam =
-    EXAMINATIONS_LIST.find((e) => e.id === selectedExamId) || EXAMINATIONS_LIST[0];
-
-  const handleSelectExam = (id: ExamId) => {
-    setSelectedExam(id);
-    setExamDropdownOpen(false);
+  const handleSignOut = () => {
+    logout();
+    router.push("/login");
   };
 
-  const toggleTheme = () => {
-    const nextTheme = theme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    if (typeof document !== "undefined") {
-      if (nextTheme === "dark") {
-        document.documentElement.classList.add("dark");
-      } else {
-        document.documentElement.classList.remove("dark");
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const navContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handlePointerDown = (event: PointerEvent) => {
+      if (navContainerRef.current && !navContainerRef.current.contains(event.target as Node)) {
+        setOpenDropdown(null);
       }
+    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
+  }, []);
+
+  useEffect(() => {
+    setOpenDropdown(null);
+  }, [pathname]);
+
+  const navGroups: { label: string; shortLabel: string; items: NavItem[] }[] = [
+    {
+      label: "Preparation Workflow",
+      shortLabel: "Preparation",
+      items: [
+        { name: "Dashboard", mobileLabel: "Home", href: "/dashboard", icon: LayoutDashboard },
+        { name: "My Library", mobileLabel: "Library", href: "/library", icon: FolderOpen, badge: documents.length },
+        { name: "PYQs & Question Studio", mobileLabel: "Questions", href: "/pyqs", icon: HelpCircle, highlight: true },
+        { name: "My Tests & Builder", mobileLabel: "Tests", href: "/tests", icon: FileText }
+      ]
+    },
+    {
+      label: "Intelligence & Analysis",
+      shortLabel: "Analysis",
+      items: [
+        { name: "Analytics", mobileLabel: "Analytics", href: "/analytics", icon: BarChart3 },
+        { name: "Weak Areas", mobileLabel: "Weak", href: "/weak-areas", icon: AlertOctagon, badge: "2 Active", highlight: true },
+        { name: "Previous Attempts", mobileLabel: "History", href: "/history", icon: History }
+      ]
+    },
+    {
+      label: "Revision & Resources",
+      shortLabel: "Resources",
+      items: [
+        { name: "Bookmarks & Notebooks", mobileLabel: "Saved", href: "/bookmarks", icon: Bookmark, badge: bookmarks.length },
+        { name: "References & Syllabi", mobileLabel: "Syllabi", href: "/references", icon: BookOpenCheck }
+      ]
     }
-  };
+  ];
+
+  const mobileNavItems: NavItem[] = [
+    ...navGroups.flatMap((g) => g.items),
+    { name: "AI Mentor", mobileLabel: "Mentor", href: "/mentor", icon: Sparkles }
+  ];
+
+  const initials = (currentUser?.name || "AS")
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "AS";
 
   return (
-    <header className="h-14 border-b border-border bg-card/40 backdrop-blur-md px-4 flex items-center justify-between sticky top-0 z-30 select-none">
-      {/* Left: Brand Title & Active Exam Switcher */}
-      <div className="flex items-center space-x-3.5">
-        <Link href="/dashboard" className="flex items-center space-x-2.5 group shrink-0">
-          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-600 to-indigo-600 flex items-center justify-center text-white shadow-sm shadow-primary/20 group-hover:scale-105 transition-transform">
-            <GraduationCap className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center space-x-1.5">
-              <span className="font-bold text-base tracking-tight text-foreground font-sans">PrepIQ</span>
-              <span className="text-[10px] bg-primary/10 text-primary font-bold px-1.5 py-0.2 rounded border border-primary/20">
-                PRO
-              </span>
+    <>
+      <header className="min-h-[64px] border-b border-[rgba(255,240,226,0.16)] coffee-nav-blur px-4 sm:px-6 flex items-center justify-between gap-3 sticky top-0 z-40 rounded-t-[29px] select-none">
+        {/* Left: Compact Brand + Desktop Pill Navigation */}
+        <div className="flex items-center gap-4 min-w-0">
+          <Link href="/dashboard" className="flex items-center space-x-2.5 group shrink-0">
+            <div className="w-9 h-9 rounded-full coffee-grad-rust border border-[rgba(255,240,226,0.24)] flex items-center justify-center text-[#FFFAF5]">
+              <GraduationCap className="w-[18px] h-[18px]" />
             </div>
-            <p className="text-[10px] text-muted-foreground leading-none hidden md:block">Exam Intelligence Platform</p>
-          </div>
-        </Link>
-
-        <div className="h-6 w-px bg-border hidden sm:block" />
-
-        <div className="relative">
-          <button
-            onClick={() => setExamDropdownOpen(!examDropdownOpen)}
-            className="flex items-center space-x-2 bg-accent/60 hover:bg-accent border border-border px-3 py-1.5 rounded-lg text-xs font-medium text-foreground transition-all cursor-pointer shadow-2xs"
-          >
-            <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="font-semibold">{activeExam.name}</span>
-            <span className="text-[10px] text-muted-foreground bg-background px-1.5 py-0.5 rounded border border-border/80">
-              {activeExam.level}
-            </span>
-            <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
-          </button>
-
-          {/* Dropdown Menu */}
-          {examDropdownOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setExamDropdownOpen(false)}
-              />
-              <div className="absolute left-0 mt-1.5 w-72 bg-popover text-popover-foreground border border-border rounded-xl shadow-xl z-50 p-1.5 space-y-1 animate-in fade-in-80 zoom-in-95">
-                <div className="px-2.5 py-1.5 border-b border-border text-[11px] font-semibold text-muted-foreground">
-                  Select Target Examination
-                </div>
-                <div className="max-h-72 overflow-y-auto space-y-0.5">
-                  {EXAMINATIONS_LIST.map((exam) => {
-                    const isSelected = exam.id === selectedExamId;
-                    return (
-                      <button
-                        key={exam.id}
-                        onClick={() => handleSelectExam(exam.id)}
-                        className={`w-full text-left px-2.5 py-2 rounded-lg text-xs flex items-center justify-between transition-colors ${
-                          isSelected
-                            ? "bg-primary text-primary-foreground font-semibold"
-                            : "hover:bg-accent text-foreground"
-                        }`}
-                      >
-                        <div>
-                          <div className="font-medium">{exam.name}</div>
-                          <div
-                            className={`text-[10px] truncate max-w-[200px] ${
-                              isSelected ? "text-primary-foreground/80" : "text-muted-foreground"
-                            }`}
-                          >
-                            {exam.conductingBody}
-                          </div>
-                        </div>
-                        {isSelected && <Check className="w-4 h-4 text-primary-foreground" />}
-                      </button>
-                    );
-                  })}
-                </div>
+            <div>
+              <div className="flex items-center space-x-1.5">
+                <span className="font-semibold text-[15px] tracking-tight text-[#FFFAF5]">PrepIQ</span>
+                <span className="hidden min-[901px]:inline-block text-[10px] bg-[rgba(255,240,226,0.12)] text-[#FFD47C] font-semibold px-2 py-0.5 rounded-full border border-[rgba(255,212,124,0.3)]">
+                  PRO
+                </span>
               </div>
-            </>
-          )}
+              <p className="text-[11px] text-[#E0D3C8] leading-none hidden lg:block">Exam Intelligence Platform</p>
+            </div>
+          </Link>
+
+          <div className="h-6 w-px bg-[rgba(255,240,226,0.16)] hidden min-[901px]:block shrink-0" />
+
+          {/* Desktop Navigation Pill Tabs with Hover & Tap Glass Dropdowns */}
+          <nav ref={navContainerRef} className="hidden min-[901px]:flex items-center gap-1.5">
+            {navGroups.map((group) => {
+              const isOpen = openDropdown === group.label;
+              const hasActiveChild = group.items.some(
+                (item) => pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href))
+              );
+
+              return (
+                <div
+                  key={group.label}
+                  className="relative"
+                  onPointerEnter={(e) => {
+                    if (e.pointerType === "mouse") {
+                      setOpenDropdown(group.label);
+                    }
+                  }}
+                  onPointerLeave={(e) => {
+                    if (e.pointerType === "mouse") {
+                      setOpenDropdown(null);
+                    }
+                  }}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpenDropdown((prev) => (prev === group.label ? null : group.label))}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[13px] font-medium transition-colors cursor-pointer whitespace-nowrap border",
+                      hasActiveChild || isOpen
+                        ? "bg-[rgba(255,240,226,0.17)] text-[#FFFAF5] border-[rgba(255,240,226,0.22)] font-semibold"
+                        : "bg-transparent text-[#E0D3C8] border-transparent hover:text-[#FFFAF5] hover:bg-[rgba(255,240,226,0.08)]"
+                    )}
+                  >
+                    <span>{group.label}</span>
+                    <ChevronDown
+                      className={cn(
+                        "w-[15px] h-[15px] transition-transform duration-150",
+                        isOpen && "rotate-180"
+                      )}
+                    />
+                  </button>
+
+                  {isOpen && (
+                    <div className="absolute left-0 top-full pt-2 z-50">
+                      <div className="w-64 coffee-dropdown-panel p-2 space-y-1">
+                        <div className="px-2.5 py-1.5 border-b border-[rgba(255,240,226,0.14)] text-[11px] font-semibold tracking-wider text-[#E0D3C8] uppercase">
+                          {group.label}
+                        </div>
+                        {group.items.map((item) => {
+                          const isActive =
+                            pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+                          const Icon = item.icon;
+
+                          return (
+                            <Link
+                              key={item.href}
+                              href={item.href}
+                              onClick={() => setOpenDropdown(null)}
+                              className={cn(
+                                "flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium transition-colors group",
+                                isActive
+                                  ? "bg-[rgba(255,240,226,0.17)] text-[#FFFAF5] border border-[rgba(255,240,226,0.22)] font-semibold"
+                                  : "text-[#E0D3C8] border border-transparent hover:text-[#FFFAF5] hover:bg-[rgba(255,240,226,0.08)]"
+                              )}
+                            >
+                              <div className="flex items-center space-x-2.5 truncate">
+                                <Icon
+                                  className={cn(
+                                    "w-[18px] h-[18px] shrink-0 transition-colors",
+                                    isActive
+                                      ? "text-[#FFFAF5]"
+                                      : item.highlight
+                                      ? "text-[#FFD47C]"
+                                      : "text-[#E0D3C8] group-hover:text-[#FFFAF5]"
+                                  )}
+                                />
+                                <span className="truncate">{item.name}</span>
+                              </div>
+
+                              {item.badge !== undefined && (
+                                <span
+                                  className={cn(
+                                    "text-[11px] px-2 py-0.5 rounded-full font-medium tabular-nums-strict ml-2 shrink-0",
+                                    item.highlight
+                                      ? "bg-[rgba(255,212,124,0.20)] text-[#FFD47C] border border-[rgba(255,212,124,0.35)]"
+                                      : "bg-[rgba(255,240,226,0.14)] text-[#FFFAF5]"
+                                  )}
+                                >
+                                  {item.badge}
+                                </span>
+                              )}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
         </div>
 
-        <div className="hidden md:flex items-center space-x-1.5 text-xs text-muted-foreground">
-          <span className="px-2 py-0.5 bg-muted rounded text-[11px]">
-            Goal: {currentUser.targetScore} Marks
-          </span>
-          <span className="px-2 py-0.5 bg-muted rounded text-[11px]">
-            Stage: {currentUser.preparationStage}
-          </span>
+        {/* Right Controls */}
+        <div className="flex items-center space-x-2 shrink-0">
+          {/* AI Mentor Quick Trigger */}
+          <Link href="/mentor" className="hidden min-[901px]:inline-flex">
+            <Button size="sm" variant="outline" className="gap-1.5">
+              <Sparkles className="w-[15px] h-[15px] text-[#FFD47C]" />
+              <span>AI Mentor</span>
+            </Button>
+          </Link>
+
+          {/* Profile & Settings (Circular gradient avatar; avatar only <= 900px) */}
+          <Link
+            href="/settings"
+            title="Profile & Settings"
+            className="inline-flex items-center gap-2 rounded-full p-0.5 min-[901px]:pr-3 bg-transparent hover:bg-[rgba(255,240,226,0.10)] transition-colors"
+          >
+            <div className="w-10 h-10 rounded-full coffee-grad-amber border border-[rgba(255,240,226,0.28)] flex items-center justify-center text-[#FFFAF5] text-xs font-semibold shrink-0">
+              {initials}
+            </div>
+            <span className="hidden min-[901px]:inline text-[13px] font-medium text-[#FFFAF5]">
+              Profile
+            </span>
+          </Link>
+
+          {/* Sign Out */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={handleSignOut}
+            aria-label="Sign Out"
+            title="Sign Out"
+          >
+            <LogOut className="w-[18px] h-[18px]" />
+          </Button>
         </div>
-      </div>
+      </header>
 
-      {/* Right Controls */}
-      <div className="flex items-center space-x-2">
-        {/* Theme Switcher */}
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={toggleTheme}
-          className="h-8 w-8 text-muted-foreground hover:text-foreground"
-          title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
-        >
-          {theme === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4 text-slate-700" />}
-        </Button>
-
-        {/* AI Mentor Quick Trigger */}
-        <Button
-          size="sm"
-          variant="outline"
-          className="h-8 px-2.5 text-xs bg-primary/5 hover:bg-primary/10 text-primary border-primary/20 gap-1.5"
-          onClick={() => (window.location.href = "/mentor")}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">AI Mentor</span>
-        </Button>
-      </div>
-    </header>
+      {/* Mobile Fixed Bottom Navigation Bar (<= 900px) */}
+      <nav
+        aria-label="Mobile Navigation"
+        className="min-[901px]:hidden fixed bottom-2.5 left-2.5 right-2.5 z-50 coffee-nav-blur border border-[rgba(255,240,226,0.24)] rounded-[24px] px-2 py-1.5 shadow-[0_20px_50px_rgba(24,12,5,0.5)] pb-[calc(0.375rem+env(safe-area-inset-bottom))]"
+      >
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {mobileNavItems.map((item) => {
+            const isActive =
+              pathname === item.href || (item.href !== "/dashboard" && pathname.startsWith(item.href));
+            const Icon = item.icon;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={cn(
+                  "flex flex-col items-center justify-center min-w-[64px] px-2.5 py-1.5 rounded-2xl transition-colors shrink-0 border",
+                  isActive
+                    ? "bg-[rgba(255,240,226,0.17)] text-[#FFFAF5] border-[rgba(255,240,226,0.24)] font-semibold"
+                    : "bg-transparent text-[#E0D3C8] border-transparent hover:text-[#FFFAF5]"
+                )}
+              >
+                <Icon className="w-[18px] h-[18px] mb-0.5" />
+                <span className="text-[11px] leading-tight whitespace-nowrap">{item.mobileLabel}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
+    </>
   );
 };
-

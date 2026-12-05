@@ -7,7 +7,6 @@ export interface SubjectDetail {
   totalScore: number;
   positiveScore: number;
   negativeScore: number;
-  percentile: string;
   accuracy: number;
   timeSpentMinutes: number;
   correct: number;
@@ -25,14 +24,11 @@ export interface QuizrrAnalysisData {
   overallScore: number;
   overallRank: number;
   totalRanks: number;
-  overallPercentile: string;
   accuracyPercentage: number;
   attemptedQuestions: number;
   timeTakenMinutes: number;
   positiveScore: number;
   marksLost: number;
-  consolationText: string;
-  percentileDescription: string;
   subjects: Record<string, SubjectDetail>;
   qualityOfTime: {
     timeSpentCorrect: number;
@@ -80,7 +76,6 @@ export interface QuizrrAnalysisData {
     correctAnswer: string;
     statement: string;
     solution: string[];
-    mistakeType?: "Calculation Error" | "Misread Statement" | "Concept Gap";
   }[];
 }
 
@@ -93,14 +88,11 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
   overallScore: 226,
   overallRank: 77,
   totalRanks: 22019,
-  overallPercentile: "99.9+",
   accuracyPercentage: 96.61,
   attemptedQuestions: 59,
   timeTakenMinutes: 111,
   positiveScore: 228,
   marksLost: 2,
-  consolationText: "Exceptional Performance! Top 0.1% percentile range among test-takers.",
-  percentileDescription: "Calculated dynamically against 22,019 verified aspirants using JEE Main January official percentile distribution curves.",
   subjects: {
     physics: {
       id: "physics",
@@ -111,7 +103,6 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
       totalScore: 100,
       positiveScore: 92,
       negativeScore: 2,
-      percentile: "99.5",
       accuracy: 95.83,
       timeSpentMinutes: 28,
       correct: 23,
@@ -128,7 +119,6 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
       totalScore: 100,
       positiveScore: 92,
       negativeScore: 1,
-      percentile: "99.9+",
       accuracy: 100.0,
       timeSpentMinutes: 20,
       correct: 20,
@@ -145,7 +135,6 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
       totalScore: 100,
       positiveScore: 80,
       negativeScore: 3,
-      percentile: "99.9",
       accuracy: 93.33,
       timeSpentMinutes: 63,
       correct: 14,
@@ -328,7 +317,6 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
       attemptCategory: "CONFUSED",
       studentAnswer: "Option B",
       correctAnswer: "Option C",
-      mistakeType: "Calculation Error",
       statement: "Three charges $+q, +q, -2q$ are placed at the vertices of an equilateral triangle of side $a$. The electric dipole moment of the system is:",
       solution: [
         "Decompose $-2q$ into $-q$ and $-q$ at vertex $C$.",
@@ -445,7 +433,6 @@ export const QUIZRR_DEMO_DATA: QuizrrAnalysisData = {
       attemptCategory: "CONFUSED",
       studentAnswer: "Option C",
       correctAnswer: "Option A",
-      mistakeType: "Misread Statement",
       statement: "The shortest distance between lines $\\vec{r}_1 = \\vec{a}_1 + \\lambda \\vec{b}_1$ and $\\vec{r}_2 = \\vec{a}_2 + \\mu \\vec{b}_2$ where $\\vec{b}_1 \\times \\vec{b}_2 = \\vec{0}$ is:",
       solution: [
         "When $\\vec{b}_1 \\times \\vec{b}_2 = \\vec{0}$, lines are parallel, not skew!",

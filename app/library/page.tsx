@@ -171,8 +171,8 @@ export default function LibraryPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">My Library</h1>
-            <Badge variant="purple" className="text-[10px] font-mono">
+            <h1 className="text-[26px] font-semibold tracking-tight text-foreground">My Library</h1>
+            <Badge variant="purple" className="text-[11px]">
               OCR & Syllabus Extractor
             </Badge>
           </div>
@@ -196,7 +196,7 @@ export default function LibraryPage() {
             type="button"
             onClick={handleTriggerUpload}
             disabled={isUploading}
-            className="gap-2 cursor-pointer shadow-sm text-xs h-9 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold"
+            className="gap-2 cursor-pointer text-xs"
           >
             <UploadCloud className="w-4 h-4" />
             <span>{isUploading ? `Extracting (${uploadProgress}%)...` : "Upload PDF Study Material"}</span>
@@ -205,26 +205,26 @@ export default function LibraryPage() {
       </div>
 
       {/* Demo Notice Banner */}
-      <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 flex items-start gap-3 text-xs text-blue-900 dark:text-blue-200">
-        <Sparkles className="w-4 h-4 text-blue-600 shrink-0 mt-0.5" />
+      <div className="p-3.5 rounded-[16px] bg-[rgba(172,200,220,0.14)] border border-[rgba(172,200,220,0.3)] flex items-start gap-3 text-xs text-[#FFFAF5]">
+        <Sparkles className="w-4 h-4 text-[#ACC8DC] shrink-0 mt-0.5" />
         <div>
-          <strong className="font-semibold">Simulated Document Processing:</strong> When uploading any PDF, PrepIQ demonstrates the intended workflow by parsing document metadata and producing structured chapters and conceptual taxonomies. In Part 2, this interfaces with your production OCR and embedding pipeline.
+          <strong className="font-semibold text-[#ACC8DC]">Simulated Document Processing:</strong> When uploading any PDF, PrepIQ demonstrates the intended workflow by parsing document metadata and producing structured chapters and conceptual taxonomies. In Part 2, this interfaces with your production OCR and embedding pipeline.
         </div>
       </div>
 
       {/* Search and Filters */}
-      <div className="flex items-center justify-between gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="relative w-full md:max-w-md">
+          <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
           <input
             type="text"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             placeholder="Search documents by title or filename..."
-            className="w-full pl-9 pr-3 py-1.5 text-xs rounded-lg border border-input bg-card focus:outline-none focus:ring-2 focus:ring-primary"
+            className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
           />
         </div>
-        <span className="text-xs text-muted-foreground font-mono">
+        <span className="text-xs text-muted-foreground tabular-nums">
           {filteredDocs.length} {filteredDocs.length === 1 ? "Document" : "Documents"} Available
         </span>
       </div>
@@ -237,62 +237,62 @@ export default function LibraryPage() {
           return (
             <Card
               key={doc.id}
-              className="flex flex-col justify-between hover:border-primary/50 transition-all hover:shadow-md"
+              className="flex flex-col justify-between coffee-interactive-lift"
             >
               <CardHeader className="pb-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                    <FileText className="w-5 h-5" />
+                  <div className="w-9 h-9 rounded-full coffee-grad-blue text-[#FFFAF5] flex items-center justify-center shrink-0 border border-[rgba(255,240,226,0.22)]">
+                    <FileText className="w-4 h-4" />
                   </div>
                   <div className="flex items-center gap-1.5">
                     {doc.status === "COMPLETED" ? (
-                      <Badge variant="success" className="text-[10px] gap-1">
+                      <Badge variant="success" className="text-[11px] gap-1">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>Ready</span>
                       </Badge>
                     ) : (
-                      <Badge variant="warning" className="text-[10px] gap-1">
+                      <Badge variant="warning" className="text-[11px] gap-1">
                         <Clock className="w-3 h-3 animate-spin" />
                         <span>Processing</span>
                       </Badge>
                     )}
                   </div>
                 </div>
-                <CardTitle className="text-sm font-semibold mt-2 line-clamp-1">{doc.title}</CardTitle>
+                <CardTitle className="text-[15px] font-semibold mt-2 line-clamp-1">{doc.title}</CardTitle>
                 <p className="text-[11px] text-muted-foreground truncate">{doc.fileName}</p>
               </CardHeader>
 
               <CardContent className="space-y-3 pt-0">
                 {isProcessing ? (
                   <div className="space-y-1.5">
-                    <div className="flex justify-between text-[10px] text-muted-foreground">
+                    <div className="flex justify-between text-[11px] text-muted-foreground">
                       <span>Extracting Syllabus Hierarchy...</span>
-                      <span>{doc.processingProgress}%</span>
+                      <span className="tabular-nums">{doc.processingProgress}%</span>
                     </div>
                     <Progress value={doc.processingProgress} className="h-1.5" />
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-1 border-t border-border">
-                      <span>File Size: <strong className="text-foreground">{doc.fileSize}</strong></span>
-                      <span>Chapters: <strong className="text-primary font-mono">{doc.extractedChapters.length}</strong></span>
+                    <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-2 border-t border-[rgba(255,240,226,0.12)]">
+                      <span>File Size: <strong className="text-foreground tabular-nums">{doc.fileSize}</strong></span>
+                      <span>Chapters: <strong className="text-[#FFD47C] tabular-nums">{doc.extractedChapters.length}</strong></span>
                     </div>
 
-                    <div className="p-2 rounded-lg bg-muted/40 space-y-1">
-                      <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
+                    <div className="p-2.5 rounded-[12px] bg-[rgba(255,240,226,0.06)] space-y-1.5">
+                      <span className="text-[11px] font-semibold text-muted-foreground block">
                         Extracted Taxonomy
                       </span>
                       <div className="flex flex-wrap gap-1">
                         {doc.extractedChapters.slice(0, 2).map((c) => (
                           <span
                             key={c.id}
-                            className="text-[10px] bg-card px-2 py-0.5 rounded border border-border text-foreground truncate max-w-[200px]"
+                            className="text-[11px] bg-[rgba(255,240,226,0.08)] px-2 py-0.5 rounded-full border border-[rgba(255,240,226,0.14)] text-foreground truncate max-w-[200px]"
                           >
                             {c.name}
                           </span>
                         ))}
                         {doc.extractedChapters.length > 2 && (
-                          <span className="text-[10px] text-muted-foreground px-1 py-0.5">
+                          <span className="text-[11px] text-muted-foreground px-1 py-0.5">
                             +{doc.extractedChapters.length - 2} more
                           </span>
                         )}
@@ -301,21 +301,21 @@ export default function LibraryPage() {
                   </div>
                 )}
 
-                <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div className="flex items-center justify-between pt-2 border-t border-[rgba(255,240,226,0.12)]">
                   <Button
                     variant="ghost"
                     size="sm"
                     onClick={() => setSelectedDoc(doc)}
-                    className="text-xs h-7 px-2 text-primary hover:text-primary gap-1"
+                    className="text-xs h-7 px-2 text-[#FFD47C] hover:text-[#FFFAF5] gap-1"
                   >
                     <span>View Details</span>
                     <ExternalLink className="w-3 h-3" />
                   </Button>
 
                   <div className="flex items-center gap-1">
-                    <Link href={`/generate?doc=${doc.id}`}>
+                    <Link href={`/pyqs?mode=generate&doc=${doc.id}`}>
                       <Button size="sm" variant="outline" className="text-xs h-7 px-2.5 gap-1">
-                        <Zap className="w-3 h-3 text-amber-500" />
+                        <Zap className="w-3 h-3 text-[#FFD47C]" />
                         <span>Generate</span>
                       </Button>
                     </Link>
@@ -324,7 +324,7 @@ export default function LibraryPage() {
                       variant="ghost"
                       size="icon"
                       onClick={() => handleDeleteDocument(doc.id)}
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                      className="h-7 w-7 text-muted-foreground hover:text-[#FFADA0]"
                       title="Delete document"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -342,26 +342,26 @@ export default function LibraryPage() {
         <Dialog open={!!selectedDoc} onOpenChange={() => setSelectedDoc(null)}>
           <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold flex items-center gap-2">
-                <FileText className="w-5 h-5 text-primary" />
+              <DialogTitle className="text-[17px] font-semibold flex items-center gap-2 pr-6">
+                <FileText className="w-5 h-5 text-[#FFD47C]" />
                 <span>{selectedDoc.title}</span>
               </DialogTitle>
               <p className="text-xs text-muted-foreground">{selectedDoc.sourceNotes}</p>
             </DialogHeader>
 
             <div className="space-y-4 py-2">
-              <div className="grid grid-cols-3 gap-3 p-3 bg-muted/40 rounded-xl text-xs">
+              <div className="grid grid-cols-3 gap-3 p-3 bg-[rgba(255,240,226,0.06)] border border-[rgba(255,240,226,0.14)] rounded-[14px] text-xs">
                 <div>
-                  <span className="text-[10px] text-muted-foreground block">File Size</span>
-                  <strong className="font-mono">{selectedDoc.fileSize}</strong>
+                  <span className="text-[11px] text-muted-foreground block">File Size</span>
+                  <strong className="tabular-nums text-foreground">{selectedDoc.fileSize}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-muted-foreground block">Uploaded Date</span>
-                  <strong className="font-mono">{new Date(selectedDoc.uploadedAt).toLocaleDateString()}</strong>
+                  <span className="text-[11px] text-muted-foreground block">Uploaded Date</span>
+                  <strong className="tabular-nums text-foreground">{new Date(selectedDoc.uploadedAt).toLocaleDateString()}</strong>
                 </div>
                 <div>
-                  <span className="text-[10px] text-muted-foreground block">Extraction Status</span>
-                  <span className="text-emerald-600 font-semibold flex items-center gap-1">
+                  <span className="text-[11px] text-muted-foreground block">Extraction Status</span>
+                  <span className="text-[#C8E89E] font-semibold flex items-center gap-1">
                     <CheckCircle2 className="w-3 h-3" />
                     Verified
                   </span>
@@ -369,16 +369,16 @@ export default function LibraryPage() {
               </div>
 
               <div className="space-y-3">
-                <h4 className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   Extracted Chapters & Concept Maps ({selectedDoc.extractedChapters.length})
                 </h4>
 
                 <div className="space-y-2.5">
                   {selectedDoc.extractedChapters.map((chap) => (
-                    <div key={chap.id} className="p-3 rounded-xl border border-border bg-card space-y-2 text-xs">
-                      <div className="flex items-center justify-between">
+                    <div key={chap.id} className="p-3 rounded-[14px] border border-[rgba(255,240,226,0.14)] bg-[rgba(255,240,226,0.06)] space-y-2 text-xs">
+                      <div className="flex items-center justify-between gap-2">
                         <span className="font-semibold text-foreground">{chap.name}</span>
-                        <span className="text-[11px] font-mono text-primary bg-primary/10 px-2 py-0.5 rounded">
+                        <span className="text-[11px] tabular-nums text-[#FFD47C] bg-[rgba(255,212,124,0.14)] px-2.5 py-0.5 rounded-full">
                           ~{chap.estimatedQuestions} Exam Questions Available
                         </span>
                       </div>
@@ -386,7 +386,7 @@ export default function LibraryPage() {
                         {chap.keyConcepts.map((concept, idx) => (
                           <span
                             key={idx}
-                            className="text-[10px] bg-accent/80 text-accent-foreground px-2 py-0.5 rounded-full"
+                            className="text-[11px] bg-[rgba(255,240,226,0.1)] text-[#E0D3C8] px-2.5 py-0.5 rounded-full"
                           >
                             {concept}
                           </span>
@@ -397,8 +397,11 @@ export default function LibraryPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
-                <Link href={`/generate?doc=${selectedDoc.id}`}>
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-[rgba(255,240,226,0.14)]">
+                <Button variant="outline" size="sm" onClick={() => setSelectedDoc(null)} className="text-xs">
+                  Close
+                </Button>
+                <Link href={`/pyqs?mode=generate&doc=${selectedDoc.id}`}>
                   <Button size="sm" className="gap-1.5 text-xs">
                     <Zap className="w-3.5 h-3.5" />
                     <span>Create Test from this Document</span>

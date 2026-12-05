@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from backend.app.core.database import SessionLocal, engine, Base
@@ -7,8 +10,17 @@ from backend.app.models.entities import (
     FormulaCard, Notebook, Bookmark, ExamReference, Document
 )
 
+def _migrate_questions_table():
+    with engine.begin() as conn:
+        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(questions)")).fetchall()}
+        if "source" not in cols:
+            conn.execute(text("ALTER TABLE questions ADD COLUMN source VARCHAR(16) DEFAULT 'pyq'"))
+        if "source_url" not in cols:
+            conn.execute(text("ALTER TABLE questions ADD COLUMN source_url VARCHAR(512)"))
+
 def run_seeds(db: Session = None):
     close_after = False
+    _migrate_questions_table()
     if db is None:
         Base.metadata.create_all(bind=engine)
         db = SessionLocal()
@@ -177,9 +189,11 @@ def run_seeds(db: Session = None):
         subjects_data = [
             {"id": "sub-phy", "exam_id": "jee-main", "name": "Physics", "slug": "physics", "color": "#3b82f6", "icon_name": "Atom"},
             {"id": "sub-chem", "exam_id": "jee-main", "name": "Chemistry", "slug": "chemistry", "color": "#10b981", "icon_name": "FlaskConical"},
-            {"id": "sub-math", "exam_id": "jee-main", "name": "Mathematics", "slug": "mathematics", "color": "#f59e0b", "icon_name": "Sigma"},
+            {"id": "sub-math", "exam_id": "jee-main", "name": "Mathematics", "slug": "mathematics", "color": "#f59e0b", "icon_name": "Binary"},
             {"id": "sub-bio", "exam_id": "neet", "name": "Biology & Zoology", "slug": "biology", "color": "#ec4899", "icon_name": "Dna"},
-            {"id": "sub-gate-cs", "exam_id": "gate", "name": "Computer Science & IT", "slug": "cs-it", "color": "#8b5cf6", "icon_name": "Binary"}
+            {"id": "sub-gate-ga", "exam_id": "gate", "name": "General Aptitude", "slug": "general-aptitude", "color": "#8b5cf6", "icon_name": "Brain"},
+            {"id": "sub-gate-ds", "exam_id": "gate", "name": "Data Structures & Algorithms", "slug": "dsa", "color": "#06b6d4", "icon_name": "Network"},
+            {"id": "sub-gate-os", "exam_id": "gate", "name": "Operating Systems", "slug": "os", "color": "#ec4899", "icon_name": "Cpu"},
         ]
         for s in subjects_data:
             if not db.query(Subject).filter(Subject.id == s["id"]).first():
@@ -187,17 +201,38 @@ def run_seeds(db: Session = None):
 
         # 4. Chapters
         chapters_data = [
-            {"id": "chap-kinematics", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Kinematics & Vectors", "order": 1, "total_pyqs": 42, "average_weightage_percent": 6.5},
-            {"id": "chap-lom", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Laws of Motion & Friction", "order": 2, "total_pyqs": 58, "average_weightage_percent": 8.0},
-            {"id": "chap-rot", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Rotational Mechanics", "order": 3, "total_pyqs": 64, "average_weightage_percent": 9.5},
-            {"id": "chap-thermo", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Chemical Thermodynamics", "order": 1, "total_pyqs": 51, "average_weightage_percent": 7.5},
-            {"id": "chap-equil", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Chemical & Ionic Equilibrium", "order": 2, "total_pyqs": 48, "average_weightage_percent": 7.0},
-            {"id": "chap-defint", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Definite Integrals & Differential Equations", "order": 1, "total_pyqs": 72, "average_weightage_percent": 11.0},
-            {"id": "chap-matrices", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Matrices & Determinants", "order": 2, "total_pyqs": 44, "average_weightage_percent": 6.5}
+            {"id": "chap-lom", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Laws of Motion & Friction", "order": 1, "total_pyqs": 42, "average_weightage_percent": 4.8},
+            {"id": "chap-wep", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Work, Energy & Power", "order": 2, "total_pyqs": 36, "average_weightage_percent": 4.2},
+            {"id": "chap-rot", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Rotational Dynamics & COM", "order": 3, "total_pyqs": 48, "average_weightage_percent": 5.4},
+            {"id": "chap-thermo-phy", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Thermodynamics & KTG", "order": 4, "total_pyqs": 52, "average_weightage_percent": 6.2},
+            {"id": "chap-electro", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Electrostatics & Capacitors", "order": 5, "total_pyqs": 64, "average_weightage_percent": 7.1},
+            {"id": "chap-curr", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Current Electricity", "order": 6, "total_pyqs": 58, "average_weightage_percent": 6.5},
+            {"id": "chap-optics", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Ray Optics & Optical Instruments", "order": 7, "total_pyqs": 44, "average_weightage_percent": 5.0},
+            {"id": "chap-modphy", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Modern Physics & Atoms", "order": 8, "total_pyqs": 68, "average_weightage_percent": 8.0},
+            {"id": "chap-chem-bond", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Chemical Bonding & Molecular Structure", "order": 1, "total_pyqs": 54, "average_weightage_percent": 6.8},
+            {"id": "chap-equil", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Chemical & Ionic Equilibrium", "order": 2, "total_pyqs": 46, "average_weightage_percent": 5.2},
+            {"id": "chap-thermo-chem", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Chemical Thermodynamics", "order": 3, "total_pyqs": 40, "average_weightage_percent": 4.6},
+            {"id": "chap-coord", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Coordination Compounds", "order": 4, "total_pyqs": 58, "average_weightage_percent": 6.9},
+            {"id": "chap-carbonyl", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Aldehydes, Ketones & Carboxylic Acids", "order": 5, "total_pyqs": 62, "average_weightage_percent": 7.4},
+            {"id": "chap-electrochem", "subject_id": "sub-chem", "exam_id": "jee-main", "name": "Electrochemistry", "order": 6, "total_pyqs": 45, "average_weightage_percent": 5.1},
+            {"id": "chap-matrices", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Matrices & Determinants", "order": 1, "total_pyqs": 56, "average_weightage_percent": 6.6},
+            {"id": "chap-limits", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Limits, Continuity & Differentiability", "order": 2, "total_pyqs": 50, "average_weightage_percent": 5.8},
+            {"id": "chap-defint", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Definite Integrals & Differential Equations", "order": 3, "total_pyqs": 64, "average_weightage_percent": 7.5},
+            {"id": "chap-vec3d", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Vectors & 3-Dimensional Geometry", "order": 4, "total_pyqs": 70, "average_weightage_percent": 8.4},
+            {"id": "chap-conics", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Coordinate Geometry (Circles & Conics)", "order": 5, "total_pyqs": 60, "average_weightage_percent": 7.2},
+            {"id": "chap-prob", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Probability & Permutations", "order": 6, "total_pyqs": 48, "average_weightage_percent": 5.6},
+            {"id": "chap-gate-ga", "subject_id": "sub-gate-ga", "exam_id": "gate", "name": "Verbal & Quantitative Aptitude", "order": 1, "total_pyqs": 40, "average_weightage_percent": 15.0},
+            {"id": "chap-gate-trees", "subject_id": "sub-gate-ds", "exam_id": "gate", "name": "Trees & Binary Search Trees", "order": 1, "total_pyqs": 32, "average_weightage_percent": 4.5},
+            {"id": "chap-gate-graphs", "subject_id": "sub-gate-ds", "exam_id": "gate", "name": "Graph Traversals & Shortest Paths", "order": 2, "total_pyqs": 28, "average_weightage_percent": 4.2},
+            {"id": "chap-gate-sync", "subject_id": "sub-gate-os", "exam_id": "gate", "name": "Process Synchronization & Semaphores", "order": 1, "total_pyqs": 26, "average_weightage_percent": 3.8},
         ]
         for c in chapters_data:
-            if not db.query(Chapter).filter(Chapter.id == c["id"]).first():
+            existing_ch = db.query(Chapter).filter(Chapter.id == c["id"]).first()
+            if not existing_ch:
                 db.add(Chapter(**c))
+            else:
+                existing_ch.name = c["name"]
+                existing_ch.order = c["order"]
 
         # 5. Core Questions & PYQs
         questions_data = [
@@ -290,9 +325,54 @@ def run_seeds(db: Session = None):
             }
         ]
 
-        for q in questions_data:
-            if not db.query(Question).filter(Question.id == q["id"]).first():
-                db.add(Question(**q))
+        # Remove legacy unverified demo PYQ placeholders and stale off-topic pre-migration gen rows
+        db.query(Question).filter(
+            Question.id.in_(["pyq-jee-2024-phy-01", "pyq-jee-2024-math-01", "pyq-jee-2024-chem-01"])
+        ).delete(synchronize_session=False)
+        db.query(Question).filter(
+            Question.id.like("gen-%"),
+            Question.chapter_id == "chap-lom",
+            Question.source_document_id.is_(None)
+        ).delete(synchronize_session=False)
+
+        # Backfill source on any non-PYQ / generated questions (since ALTER TABLE defaults existing rows to 'pyq')
+        for rem_q in db.query(Question).filter(Question.provenance != "ORIGINAL_PYQ").all():
+            rem_q.source = "ai"
+
+        # Seed curated question bank (verified official PYQs + AI shortfall fill)
+        seed_bank_path = Path(__file__).resolve().parent / "question_bank_seed.json"
+        if seed_bank_path.exists():
+            bank_items = json.loads(seed_bank_path.read_text(encoding="utf-8"))
+            existing_ids = {r[0] for r in db.query(Question.id).all()}
+            for item in bank_items:
+                if item["id"] not in existing_ids:
+                    db.add(Question(
+                        id=item["id"],
+                        exam_id=item["examId"],
+                        subject_id=item["subjectId"],
+                        chapter_id=item["chapterId"],
+                        topic_id=item.get("topicId"),
+                        question_type=item.get("questionType", "SINGLE_CORRECT"),
+                        difficulty=item.get("difficulty", "MEDIUM"),
+                        statement=item["statement"],
+                        statement_latex=item.get("statementLatex"),
+                        options=item.get("options", []),
+                        correct_option=item.get("correctOption"),
+                        numerical_answer=item.get("numericalAnswer"),
+                        numerical_range=item.get("numericalRange"),
+                        step_by_step_solution=item.get("stepByStepSolution", []),
+                        explanation_latex=item.get("explanationLatex"),
+                        provenance=item.get("provenance", "ORIGINAL_PYQ"),
+                        source=item.get("source", "pyq"),
+                        source_url=item.get("sourceUrl"),
+                        year=item.get("year"),
+                        session_or_shift=item.get("sessionOrShift"),
+                        source_reference=item.get("sourceReference"),
+                        answer_key_reference=item.get("answerKeyReference"),
+                        verification_status=item.get("verificationStatus", "VERIFIED"),
+                        is_demonstration_sample=False,
+                    ))
+                    existing_ids.add(item["id"])
 
         # 6. Default Mock Tests
         mock_questions = [
@@ -420,12 +500,16 @@ def run_seeds(db: Session = None):
             bm = Bookmark(
                 id="bm-01",
                 user_id="user-aarav-sharma",
-                question_id="pyq-jee-2024-phy-01",
+                question_id="seed-phy-lom-pyq-1",
                 notebook_id="nb-phy-pyqs",
                 saved_at="2025-01-16T10:15:00.000Z",
-                notes="Remember to check tan theta < mu before setting normal force components."
+                notes="Remember to check equilibrium forces when rotating drum maintains contact."
             )
             db.add(bm)
+        else:
+            existing_bm = db.query(Bookmark).filter(Bookmark.id == "bm-01").first()
+            if existing_bm and existing_bm.question_id == "pyq-jee-2024-phy-01":
+                existing_bm.question_id = "seed-phy-lom-pyq-1"
 
         # 10. References
         references_data = [
@@ -481,6 +565,8 @@ def to_dict_question(q):
         "stepByStepSolution": q.get("step_by_step_solution", []),
         "explanationLatex": q.get("explanation_latex"),
         "provenance": q.get("provenance", "ORIGINAL_PYQ"),
+        "source": "pyq" if q.get("provenance", "ORIGINAL_PYQ") == "ORIGINAL_PYQ" else "ai",
+        "sourceUrl": q.get("source_url"),
         "year": q.get("year"),
         "sessionOrShift": q.get("session_or_shift"),
         "sourceReference": q.get("source_reference"),

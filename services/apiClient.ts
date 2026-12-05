@@ -21,7 +21,9 @@ export async function apiFetch<T>(
 
   let token: string | null = null;
   if (typeof window !== "undefined") {
-    token = localStorage.getItem("prepiq_auth_token");
+    token =
+      localStorage.getItem("prepiq_auth_token") ||
+      sessionStorage.getItem("prepiq_auth_token");
   }
 
   const isFormData = typeof FormData !== "undefined" && options?.body instanceof FormData;

@@ -1,4 +1,4 @@
-from typing import List
+from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
@@ -10,10 +10,21 @@ from backend.app.schemas.entities import (
 from backend.app.services.question_service import (
     generate_grounded_questions,
     generate_variations,
-    get_question_by_id
+    get_question_by_id,
+    get_questions
 )
 
 router = APIRouter(prefix="/questions", tags=["Question Generation"])
+
+@router.get("", response_model=List[QuestionItemSchema])
+def list_questions(
+    examId: Optional[str] = None,
+    subjectId: Optional[str] = None,
+    chapterId: Optional[str] = None,
+    source: Optional[str] = None,
+    db: Session = Depends(get_db)
+):
+    return get_questions(db, exam_id=examId, subject_id=subjectId, chapter_id=chapterId, source=source)
 
 @router.post("/generate", response_model=List[QuestionItemSchema])
 def generate_questions(

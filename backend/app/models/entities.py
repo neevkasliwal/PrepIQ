@@ -113,6 +113,8 @@ class Question(Base):
     step_by_step_solution = Column(JSON, default=list)
     explanation_latex = Column(Text, nullable=True)
     provenance = Column(String(64), default="ORIGINAL_PYQ")  # ORIGINAL_PYQ, GENERATED_SIMILAR, etc.
+    source = Column(String(16), nullable=False, default="pyq", index=True)  # "pyq" or "ai"
+    source_url = Column(String(512), nullable=True)
     parent_pyq_id = Column(String(64), nullable=True)
     source_document_id = Column(String(64), nullable=True)
     source_page = Column(Integer, nullable=True)

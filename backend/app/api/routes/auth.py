@@ -7,9 +7,11 @@ from backend.app.schemas.entities import (
     UserRegisterRequest,
     UserLoginRequest,
     AuthResponse,
-    UserProfileSchema
+    UserProfileSchema,
+    VerifyPasswordRequest,
+    VerifyPasswordResponse
 )
-from backend.app.services.auth_service import register_user, login_user, to_user_profile
+from backend.app.services.auth_service import register_user, login_user, verify_user_password, to_user_profile
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -20,6 +22,10 @@ def register(req: UserRegisterRequest, db: Session = Depends(get_db)):
 @router.post("/login", response_model=AuthResponse)
 def login(req: UserLoginRequest, db: Session = Depends(get_db)):
     return login_user(db, req)
+
+@router.post("/verify-password", response_model=VerifyPasswordResponse)
+def verify_password_endpoint(req: VerifyPasswordRequest, db: Session = Depends(get_db)):
+    return verify_user_password(db, req)
 
 @router.get("/me", response_model=UserProfileSchema)
 def get_me(user: User = Depends(get_current_user)):

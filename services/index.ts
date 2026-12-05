@@ -7,7 +7,6 @@ import {
   TestAttempt,
   UploadedDocument,
   ExamReference,
-  FormulaCard,
   Notebook,
   BookmarkItem,
   ChatMessage,
@@ -26,25 +25,18 @@ import { MOCK_DOCUMENTS } from "@/mocks/documents";
 import { MOCK_TESTS } from "@/mocks/tests";
 import { MOCK_TEST_ATTEMPTS } from "@/mocks/testAttempts";
 import { MOCK_REFERENCES } from "@/mocks/references";
-import { MOCK_FORMULA_CARDS } from "@/mocks/formulaCards";
 import { MOCK_NOTEBOOKS, MOCK_BOOKMARKS } from "@/mocks/notebooks";
 import { INITIAL_CHAT_MESSAGES } from "@/mocks/chatMessages";
 
 // 1. Auth Service
 export const authService = {
   getCurrentUser: async (): Promise<UserProfile> => {
-    return apiFetch<UserProfile>("/users/me", {
-      mockFallback: () => DEFAULT_DEMO_USER
-    });
+    return apiFetch<UserProfile>("/auth/me");
   },
-  login: async (email: string, password?: string): Promise<{ user: UserProfile; token: string }> => {
+  login: async (email: string, password: string): Promise<{ user: UserProfile; token: string }> => {
     return apiFetch<{ user: UserProfile; token: string }>("/auth/login", {
       method: "POST",
-      body: { email, password: password || "MockPassword123" },
-      mockFallback: () => ({
-        user: { ...DEFAULT_DEMO_USER, email },
-        token: "demo-jwt-token-aarav"
-      })
+      body: { email: email.trim().toLowerCase(), password }
     });
   },
   register: async (data: {
@@ -57,18 +49,22 @@ export const authService = {
   }): Promise<{ user: UserProfile; token: string }> => {
     return apiFetch<{ user: UserProfile; token: string }>("/auth/register", {
       method: "POST",
-      body: data,
-      mockFallback: () => ({
-        user: { ...DEFAULT_DEMO_USER, name: data.name, email: data.email },
-        token: "demo-jwt-token-registered"
-      })
+      body: {
+        ...data,
+        email: data.email.trim().toLowerCase()
+      }
     });
   },
   updateProfile: async (updates: Partial<UserProfile>): Promise<UserProfile> => {
     return apiFetch<UserProfile>("/users/me", {
       method: "PATCH",
-      body: updates,
-      mockFallback: () => ({ ...DEFAULT_DEMO_USER, ...updates })
+      body: updates
+    });
+  },
+  verifyPassword: async (email: string, password: string): Promise<{ verified: boolean }> => {
+    return apiFetch<{ verified: boolean }>("/auth/verify-password", {
+      method: "POST",
+      body: { email: email.trim().toLowerCase(), password }
     });
   }
 };
@@ -159,6 +155,31 @@ export const pyqService = {
 
 // 4. Question Generation Service
 export const questionService = {
+  getByExam: async (examId?: string): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams();
+    if (examId && examId !== "ALL") params.append("examId", examId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<QuestionItem[]>(`/questions${query}`, {
+      mockFallback: () => {
+        const combined = [...MOCK_PYQS, ...MOCK_GENERATED_QUESTIONS];
+        if (!examId || examId === "ALL") return combined;
+        return combined.filter((q) => q.examId === examId);
+      }
+    });
+  },
+  getByChapter: async (chapterId: string, source?: "pyq" | "ai"): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams({ chapterId });
+    if (source) params.append("source", source);
+    return apiFetch<QuestionItem[]>(`/questions?${params.toString()}`, {
+      mockFallback: () => {
+        const combined = [...MOCK_PYQS, ...MOCK_GENERATED_QUESTIONS].filter(
+          (q) => q.chapterId === chapterId
+        );
+        if (!source) return combined;
+        return combined.filter((q) => (q.source || (q.provenance === "ORIGINAL_PYQ" ? "pyq" : "ai")) === source);
+      }
+    });
+  },
   generateQuestions: async (config: {
     examId: ExamId;
     subjectId: string;
@@ -340,7 +361,6 @@ export const analyticsService = {
           correctCount: 2,
           incorrectCount: 1,
           errorPattern: "Calculated normal force without verifying whether inclination angle exceeded the angle of repose.",
-          relatedFormulaId: "fc-lom-friction",
           targetSubjectId: "sub-phy",
           keyConcept: "Static friction threshold & Angle of Repose",
           suggestedActionText: "Practice 5 Curated Friction Drills"
@@ -426,26 +446,7 @@ export const bookmarkService = {
   }
 };
 
-// 10. Formula Cards Service
-export const formulaService = {
-  getAll: async (subjectId?: string): Promise<FormulaCard[]> => {
-    const query = subjectId && subjectId !== "ALL" ? `?subjectId=${subjectId}` : "";
-    return apiFetch<FormulaCard[]>(`/formulas${query}`, {
-      mockFallback: () =>
-        subjectId && subjectId !== "ALL"
-          ? MOCK_FORMULA_CARDS.filter((f) => f.subjectId === subjectId)
-          : MOCK_FORMULA_CARDS
-    });
-  },
-  toggleBookmark: async (id: string): Promise<void> => {
-    return apiFetch<void>(`/formulas/${id}/toggle-bookmark`, {
-      method: "POST",
-      mockFallback: () => {}
-    });
-  }
-};
-
-// 11. References Service
+// 10. References Service
 export const referenceService = {
   getAll: async (examId?: ExamId | string): Promise<ExamReference[]> => {
     const query = examId && (examId as string) !== "ALL" ? `?examId=${examId}` : "";

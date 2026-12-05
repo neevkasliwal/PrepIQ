@@ -28,6 +28,7 @@ export const CHAPTERS: Chapter[] = [
   { id: "chap-prob", subjectId: "sub-math", examId: "jee-main", name: "Probability & Permutations", order: 6, totalPYQs: 48, averageWeightagePercent: 5.6 },
 
   // GATE CS Chapters
+  { id: "chap-gate-ga", subjectId: "sub-gate-ga", examId: "gate", name: "Verbal & Quantitative Aptitude", order: 1, totalPYQs: 40, averageWeightagePercent: 15.0 },
   { id: "chap-gate-trees", subjectId: "sub-gate-ds", examId: "gate", name: "Trees & Binary Search Trees", order: 1, totalPYQs: 32, averageWeightagePercent: 4.5 },
   { id: "chap-gate-graphs", subjectId: "sub-gate-ds", examId: "gate", name: "Graph Traversals & Shortest Paths", order: 2, totalPYQs: 28, averageWeightagePercent: 4.2 },
   { id: "chap-gate-sync", subjectId: "sub-gate-os", examId: "gate", name: "Process Synchronization & Semaphores", order: 1, totalPYQs: 26, averageWeightagePercent: 3.8 }

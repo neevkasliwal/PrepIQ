@@ -9,7 +9,6 @@ import {
   QuestionItem,
   Test,
   TestAttempt,
-  FormulaCard,
   Notebook,
   BookmarkItem,
   ChatMessage,
@@ -24,7 +23,6 @@ import { MOCK_PYQS } from "@/mocks/pyqs";
 import { MOCK_GENERATED_QUESTIONS } from "@/mocks/questions";
 import { MOCK_TESTS } from "@/mocks/tests";
 import { MOCK_TEST_ATTEMPTS } from "@/mocks/testAttempts";
-import { MOCK_FORMULA_CARDS } from "@/mocks/formulaCards";
 import { MOCK_NOTEBOOKS, MOCK_BOOKMARKS } from "@/mocks/notebooks";
 import { INITIAL_CHAT_MESSAGES, CONTEXTUAL_RESPONSES } from "@/mocks/chatMessages";
 import { mentorService } from "@/services";
@@ -35,10 +33,14 @@ interface AppState {
   theme: "light" | "dark";
   setTheme: (theme: "light" | "dark") => void;
 
-  // User & Exam Context
+  // Auth & User Context
+  isAuthenticated: boolean;
   currentUser: UserProfile;
   selectedExamId: ExamId;
   setUser: (user: Partial<UserProfile>) => void;
+  setAuthenticated: (authenticated: boolean) => void;
+  loginSuccess: (user: UserProfile, token: string, persistToken?: boolean) => void;
+  logout: () => void;
   setSelectedExam: (examId: ExamId) => void;
 
   // Documents
@@ -67,10 +69,6 @@ interface AppState {
   removeBookmark: (bookmarkId: string) => void;
   createNotebook: (title: string, description: string, color: string) => void;
 
-  // Formula Cards
-  formulaCards: FormulaCard[];
-  toggleFormulaBookmark: (id: string) => void;
-
   // AI Mentor
   chatMessages: ChatMessage[];
   isChatTyping: boolean;
@@ -88,6 +86,7 @@ export const useAppStore = create<AppState>()(
       theme: "light",
       setTheme: (theme) => set({ theme }),
 
+      isAuthenticated: false,
       currentUser: DEFAULT_DEMO_USER,
       selectedExamId: "jee-main",
 
@@ -95,6 +94,38 @@ export const useAppStore = create<AppState>()(
         set((state) => ({
           currentUser: { ...state.currentUser, ...updates },
         })),
+
+      setAuthenticated: (authenticated) => set({ isAuthenticated: authenticated }),
+
+      loginSuccess: (user, token, persistToken = true) => {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("prepiq_auth_token");
+          sessionStorage.removeItem("prepiq_auth_token");
+          if (token) {
+            if (persistToken) {
+              localStorage.setItem("prepiq_auth_token", token);
+            } else {
+              sessionStorage.setItem("prepiq_auth_token", token);
+            }
+          }
+        }
+        set({
+          isAuthenticated: true,
+          currentUser: user,
+          selectedExamId: (user.targetExamId as ExamId) || "jee-main",
+        });
+      },
+
+      logout: () => {
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("prepiq_auth_token");
+          sessionStorage.removeItem("prepiq_auth_token");
+        }
+        set({
+          isAuthenticated: false,
+          currentUser: DEFAULT_DEMO_USER,
+        });
+      },
 
       setSelectedExam: (examId) =>
         set((state) => ({
@@ -222,14 +253,6 @@ export const useAppStore = create<AppState>()(
           ],
         })),
 
-      formulaCards: MOCK_FORMULA_CARDS,
-      toggleFormulaBookmark: (id) =>
-        set((state) => ({
-          formulaCards: state.formulaCards.map((fc) =>
-            fc.id === id ? { ...fc, isBookmarked: !fc.isBookmarked } : fc
-          ),
-        })),
-
       chatMessages: INITIAL_CHAT_MESSAGES,
       isChatTyping: false,
 
@@ -314,7 +337,6 @@ export const useAppStore = create<AppState>()(
           testAttempts: MOCK_TEST_ATTEMPTS,
           notebooks: MOCK_NOTEBOOKS,
           bookmarks: MOCK_BOOKMARKS,
-          formulaCards: MOCK_FORMULA_CARDS,
           chatMessages: INITIAL_CHAT_MESSAGES,
           isChatTyping: false,
         });
@@ -323,6 +345,7 @@ export const useAppStore = create<AppState>()(
     {
       name: "prepiq_storage_v1",
       partialize: (state) => ({
+        isAuthenticated: state.isAuthenticated,
         currentUser: state.currentUser,
         selectedExamId: state.selectedExamId,
         documents: state.documents,
@@ -330,7 +353,6 @@ export const useAppStore = create<AppState>()(
         tests: state.tests,
         bookmarks: state.bookmarks,
         notebooks: state.notebooks,
-        formulaCards: state.formulaCards,
         theme: state.theme,
       }),
     }
