@@ -1,103 +1,198 @@
 # PrepIQ — AI-Powered Competitive Examination Preparation Platform
-### College Project Demonstration Prototype (Part 1: Frontend Architecture)
 
-PrepIQ is a next-generation competitive examination preparation platform designed for serious aspirants of **JEE Main**, **JEE Advanced**, **COMEDK UGET**, **MHT-CET PCM**, **GATE CS**, and **NEET UG**.
+PrepIQ is a full-stack competitive examination preparation platform built with **Next.js 14** and **FastAPI** for aspirants of **JEE Main**, **JEE Advanced**, **COMEDK UGET**, **MHT-CET PCM**, **GATE CS**, and **NEET UG**.
 
-It unifies **uploaded study materials**, **previous-year questions (PYQs)**, **computer-based testing (CBT)**, and **diagnostic performance analytics** into a single cohesive learning continuum.
+It unifies **JWT-authenticated student accounts**, **chapter-wise Previous Year Questions (PYQs)**, **custom timed Computer-Based Tests (CBTs)**, **PDF study library parsing**, **automated weak-area diagnosis**, **bookmark notebooks**, **KaTeX formula cards**, and a **context-aware AI Mentor** backed by SQLite/SQLAlchemy persistence.
 
 ---
 
-## 1. Quick Start & Execution
+## Architecture Overview
+
+```mermaid
+flowchart LR
+    UI["Next.js 14 App Router<br/>(React 18 · Tailwind · Zustand · Recharts · KaTeX)"]
+    Client["Unified API Client<br/>(services/apiClient.ts · Bearer JWT)"]
+    API["FastAPI Backend<br/>(/api/* · Swagger UI at /docs)"]
+    Services["Domain Services<br/>(Auth · CBT Scoring · Question Gen · PyMuPDF · Mentor)"]
+    DB["SQLite / SQLAlchemy<br/>(prepiq.db + /uploads PDFs)"]
+
+    UI --> Client --> API --> Services --> DB
+```
+
+- **Frontend (`app/`, `components/`, `services/`, `store/`):** Next.js 14 App Router with TypeScript, Tailwind CSS, Radix UI primitives, Zustand state management, KaTeX math rendering, and Recharts visualizations.
+- **Backend (`backend/app/`):** Modular FastAPI service with JWT (`HS256`) + `bcrypt` authentication, SQLAlchemy ORM, PyMuPDF PDF extraction, SymPy support, automatic startup seeding, and interactive OpenAPI docs at `/docs`.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | Next.js `14.2`, React `18.3`, TypeScript `5.6`, Tailwind CSS `3.4`, Zustand `4.5`, Recharts `2.13`, KaTeX `0.16`, Radix UI, Lucide Icons, `canvas-confetti` |
+| **Backend** | FastAPI `>=0.110`, Uvicorn, SQLAlchemy `>=2.0`, Pydantic v2, Alembic |
+| **Auth & Security** | JWT (`python-jose`, `HS256`), `passlib[bcrypt]`, `HTTPBearer` |
+| **Document & Math Processing** | PyMuPDF (`pymupdf`), SymPy |
+| **Database** | SQLite (`prepiq.db` local default via `DATABASE_URL`) |
+| **Testing & Tooling** | `pytest`, `pytest-asyncio`, `httpx`, Next.js TypeScript check & production build |
+
+---
+
+## Key Features & Routes
+
+| Module | Route | Capabilities |
+| :--- | :--- | :--- |
+| **Auth & Onboarding** | `/login`, `/register`, `/onboarding`, `/forgot-password` | JWT registration/login, case-insensitive email lookup, target exam/year/score configuration, persistent user sessions |
+| **Dashboard** | `/dashboard` | Target exam overview, daily question progress, subject mastery summary, weak-area highlights, and recent test metrics |
+| **Question Bank & PYQ Studio** | `/pyqs` | Browse chapter-wise PYQs or generate practice drills (5, 10, 15, 20, or 25 questions — 25Q scored out of 100 marks under JEE Main `+4/-1`), generate similar variations, reveal step-by-step solutions, or launch straight into CBT mode |
+| **Custom Test Builder & CBT Engine** | `/tests`, `/tests/cbt/[testId]` | Choose subject, specific topic(s), and duration (`15m → 5Q`, `30m → 10Q`, `45m → 12Q`, `60m → 20Q`, `180m → 25Q`); timed full-screen CBT UI with countdown timer, palette (`Answered`, `Not Answered`, `Marked for Review`, `Not Visited`), and instant `+4/-1` evaluation |
+| **Attempt Review & History** | `/history`, `/history/[attemptId]` | Full attempt history and item-by-item solution walkthroughs with bookmarking right from review screens |
+| **Analytics & Weak Areas** | `/analytics`, `/weak-areas` | Recharts performance breakdowns, subject accuracy comparisons, and automatic tracking of incorrect answers into Weak Areas |
+| **Bookmarks & Smart Notebooks** | `/bookmarks` | Save and organize challenging questions across notebooks; saved items persist across review, PYQ, and CBT flows |
+| **Study Library & Formula Cards** | `/library`, `/formulas` | Upload PDF study material (parsed with PyMuPDF) and revise high-yield KaTeX mathematical formulas |
+| **AI Mentor** | `/mentor` | Context-aware study assistant that answers both preset diagnostic prompts and free-form student questions with actionable study routes |
+| **References & Settings** | `/references`, `/settings` | Exam authority links, syllabi references, profile settings, and data reset controls |
+
+---
+
+## Project Structure
+
+```text
+CBT/
+├── app/                         # Next.js 14 App Router pages
+│   ├── analytics/
+│   ├── bookmarks/
+│   ├── dashboard/
+│   ├── forgot-password/
+│   ├── formulas/
+│   ├── history/[attemptId]/
+│   ├── library/
+│   ├── login/
+│   ├── mentor/
+│   ├── onboarding/
+│   ├── pyqs/
+│   ├── references/
+│   ├── register/
+│   ├── settings/
+│   ├── tests/cbt/[testId]/
+│   └── weak-areas/
+├── components/                  # Reusable UI, navigation, charts, and CBT components
+├── services/                    # Unified API client (apiClient.ts) & typed service wrappers
+├── store/                       # Zustand client state store
+├── types/                       # Shared TypeScript domain interfaces
+├── mocks/                       # Seed/fallback client fixtures
+├── docs/                        # API contract documentation
+├── backend/
+│   ├── alembic/                 # Database migrations
+│   ├── app/
+│   │   ├── api/routes/          # FastAPI routers (auth, users, questions, tests, etc.)
+│   │   ├── core/                # Config, SQLAlchemy engine, JWT security, dependencies
+│   │   ├── models/              # SQLAlchemy ORM models (User, AuthActivity, Test, Attempt, etc.)
+│   │   ├── schemas/             # Pydantic request/response schemas
+│   │   ├── seeds/               # Initial exam, syllabus, PYQ, formula & demo student seeding
+│   │   ├── services/            # Business logic (auth logging, CBT scoring, question gen, mentor)
+│   │   └── main.py              # FastAPI app entrypoint & lifespan setup
+│   ├── tests/                   # Backend pytest test suite
+│   ├── .env.example             # Sample backend environment configuration
+│   └── requirements.txt         # Python dependencies
+├── package.json                 # Frontend scripts & dependencies
+└── README.md
+```
+
+---
+
+## Getting Started (Local Setup)
 
 ### Prerequisites
-- Node.js `v18+` or `v20+`
-- npm `v9+` or `v10+`
+- **Node.js** `v18+` and **npm**
+- **Python** `3.10+` (recommended `3.12+`)
 
-### Installation
+### 1. Start the Backend API (`http://localhost:8000`)
+
+From the repository root (`CBT/`):
+
 ```bash
-# Clone the repository and navigate to the project directory
-cd CBT
+# Install Python dependencies
+pip install -r backend/requirements.txt
 
-# Install all dependencies (Next.js, React, Tailwind, Recharts, KaTeX, Zustand, Radix UI)
+# Optional: configure backend/.env from backend/.env.example
+# (Defaults to SQLite at ./prepiq.db and local development secret)
+
+# Start the FastAPI server (auto-creates tables & seeds initial exam/PYQ/user data on startup)
+python -m uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+Once running:
+- **Swagger UI:** [http://localhost:8000/docs](http://localhost:8000/docs)
+- **ReDoc:** [http://localhost:8000/redoc](http://localhost:8000/redoc)
+- **Health Check:** [http://localhost:8000/health](http://localhost:8000/health)
+
+### 2. Start the Frontend (`http://localhost:3000`)
+
+In a second terminal from the repository root (`CBT/`):
+
+```bash
+# Install Node dependencies
 npm install
 
-# Launch the development server
+# Run development server
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to interact with the platform.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### Production Build Verification
+> **Environment note:** By default, `services/apiClient.ts` connects to `http://localhost:8000/api`. You can override this via `NEXT_PUBLIC_API_BASE_URL` or `NEXT_PUBLIC_API_URL`.
+
+### 3. Production Build (Optional)
+
 ```bash
-# Verify strict TypeScript typing and compile production assets
+npx tsc --noEmit
 npm run build
-
-# Start the optimized production server
 npm run start
 ```
 
 ---
 
-## 2. Product Architecture & Navigation
+## Demo Account & Auth Visibility
 
-The platform features an extensible multi-examination architecture organized into 13 core sections:
+You can either register a new student account on `/register` or log in with the pre-seeded demo account:
+- **Email:** `aarav.sharma@prepiq.edu`
 
-1. **Dashboard (`/dashboard`)**: Central cockpit displaying target examination, score goals, live analytics, subject mastery progress, weak chapter callouts, and daily goal pacing.
-2. **My Library (`/library`)**: Document management supporting simulated drag-and-drop PDF uploads, syllabus taxonomy extraction, and concept mapping.
-3. **Previous Year Questions (`/pyqs`)**: MARKS-inspired PYQ explorer with chapter-wise and paper-wise filtering, step-by-step LaTeX solutions, official answer key attributions, and "Generate Similar" augmentation.
-4. **Question Generation Engine (`/generate`)**: Provenance-aware generation engine allowing students to synthesize practice questions from parent PYQs, uploaded textbooks, or weak topics.
-5. **My Tests & Custom Builder (`/tests`)**: Catalog of grand mock tests and an interactive builder to construct custom chapter-wise drills.
-6. **Live CBT Examination Interface (`/tests/cbt/[testId]`)**: Distraction-free, full-screen examination environment with countdown timer, question palette (Answered, Not Answered, Marked for Review, Not Visited), section navigation, instant evaluation, and confetti celebration.
-7. **Performance Analytics (`/analytics`)**: Detailed visual dashboards powered by Recharts (subject mastery bars, chapter-level diagnostic accuracy, score progression curve, outcome distribution).
-8. **Weak Areas (`/weak-areas`)**: In-depth conceptual diagnosis identifying error patterns (e.g. angle of repose vs inclination, King's rule division slips) with surgical remedial drills.
-9. **Bookmarks & Smart Notebooks (`/bookmarks`)**: Vault for saving challenging questions with student revision annotations across custom notebooks.
-10. **Formula Cards (`/formulas`)**: Curated revision cards with LaTeX KaTeX mathematical formulas, explanations, and explicit variable definitions.
-11. **Previous Attempts (`/history`)**: Complete audit trail of past tests with deep item-by-item response reviews (`/history/[attemptId]`).
-12. **AI Mentor (`/mentor`)**: Context-aware educational assistant referencing the student's exact performance metrics, recent mistakes, and study plan.
-13. **References & Exam Resources (`/references`)**: Direct links to official conducting authorities (NTA, IITs, COMEDK, State CET Cell, IIT Guwahati).
-14. **Settings & Demo Controls (`/settings`)**: Presentation control panel with a single-click "Reset Demo Data" button, profile customization, and dark/light mode toggles.
+### Inspecting Accounts & Sign-In Activity in the Backend
+Every `register` and `login` attempt (success or failure) is:
+1. Stored in the `users` and `auth_activity` tables in `prepiq.db` using local date & time (`YYYY-MM-DD HH:MM:SS`).
+2. Printed explicitly in the backend server logs (`[YYYY-MM-DD hh:mm:ss AM/PM TZ] [AUTH REGISTER|LOGIN - SUCCESS|FAILED] ...`).
+3. Inspectable directly in Swagger UI ([http://localhost:8000/docs](http://localhost:8000/docs)) or browser JSON endpoints without pasting a Bearer token:
+   - `GET /api/users` — lists all registered user profiles (excluding password hashes)
+   - `GET /api/auth/activity` — lists recent registrations and login attempts with formatted local timestamps
 
 ---
 
-## 3. End-to-End Demonstration Workflows
+## Backend API Endpoints
 
-PrepIQ is preloaded with consistent demonstration data for aspirant **Aarav Sharma**:
+All API routes are mounted under `/api` (plus root `/health`):
 
-- **Workflow A (Document to Practice Test)**: Open *My Library* → Upload PDF study material → Observe simulated extraction → Click "Generate Questions" from document → Launch CBT test.
-- **Workflow B (PYQ-Based Preparation)**: Open *PYQs* → Select *Physics* → *Laws of Motion* → Attempt question → Reveal step-by-step solution → Click "Generate Similar Question" → View synthesized variation.
-- **Workflow C (Custom Chapter Drill)**: Open *My Tests* → Click "Build Custom Test" → Select chapters and question sources → Attempt timed CBT exam → Submit and view instantaneous scoring.
-- **Workflow D (Diagnostic Analytics)**: Open *Analytics* → Inspect subject comparisons and score progression → Open *Weak Areas* → Review exact diagnostic error pattern.
-- **Workflow E (AI Mentor Guidance)**: Open *AI Mentor* → Click "Analyse my last three tests" or "Find my weakest chapters" → Review tailored recommendations and click direct action routes.
-
----
-
-## 4. Completed Frontend Deliverables (Part 1)
-
-- [x] Complete Next.js 14 App Router and strict TypeScript configuration
-- [x] Premium SaaS design system with light/dark theme support
-- [x] Multi-examination configuration registry (JEE Main, JEE Adv, COMEDK, MHT-CET, GATE, NEET)
-- [x] Interactive student onboarding & mock authentication
-- [x] Document library with simulated PDF extraction
-- [x] PYQ intelligence explorer with step-by-step verified solutions
-- [x] AI Question generator with provenance labeling (`ORIGINAL_PYQ`, `GENERATED_SIMILAR`, `DOCUMENT_BASED`)
-- [x] Full-fledged CBT examination engine with palette, timer, mark-for-review, and instant scoring
-- [x] Recharts performance analytics and weak-area diagnosis
-- [x] Bookmarks and smart notebooks with local persistence
-- [x] Formula revision cards with KaTeX LaTeX rendering
-- [x] Contextual AI Mentor chat assistant
-- [x] Official examination references and syllabi
-- [x] Persistent state via Zustand with one-click "Reset Demo Data"
-- [x] REST API client specification document (`docs/API_CONTRACT.md`)
+| Group | Endpoints |
+| :--- | :--- |
+| **Health** | `GET /health`, `GET /api/health` |
+| **Authentication** | `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/verify-password`, `GET /api/auth/me`, `GET /api/auth/activity` |
+| **Users** | `GET /api/users`, `GET /api/users/me`, `PATCH /api/users/me` |
+| **Exams & Dashboard** | `/api/exams/*`, `/api/dashboard/*` |
+| **PYQs & Question Bank** | `/api/pyqs/*`, `/api/questions/*` |
+| **Tests & CBT Attempts** | `/api/tests/*`, `/api/attempts/*` |
+| **Analytics & Weak Areas** | `/api/analytics/*`, `/api/weak-areas/*` |
+| **Library, Bookmarks & Formulas** | `/api/documents/*`, `/api/bookmarks/*`, `/api/formulas/*` |
+| **AI Mentor & References** | `/api/mentor/*`, `/api/references/*` |
 
 ---
 
-## 5. Features Prepared for Part 2 Backend Integration
+## Running Tests
 
-The frontend architecture has been decoupled via the service layer (`services/`) and TypeScript interfaces (`types/`):
+### Backend Tests
+```bash
+pytest backend/tests -v
+```
 
-1. **Production Authentication**: Replace mock auth with OAuth 2.0 / JWT backend verification.
-2. **Real Document OCR & PDF Extraction**: Connect `/documents/upload` to an asynchronous document processing pipeline.
-3. **LLM Question Generation API**: Connect `/questions/generate` to a fine-tuned question synthesis service.
-4. **Persistent Multi-User Database**: Migrate client localStorage to PostgreSQL / MongoDB.
-5. **Real Examination Security**: Implement server-side timer verification and proctoring.
-
+### Frontend Type Check & Build
+```bash
+npx tsc --noEmit && npm run build
+```
