@@ -40,6 +40,16 @@ class AuthResponse(BaseModel):
     user: UserProfileSchema
     token: str
 
+class AuthActivitySchema(BaseModel):
+    id: str
+    eventType: str
+    status: str
+    userId: Optional[str] = None
+    name: str = ""
+    email: str
+    targetExamId: str = ""
+    timestamp: str
+
 class UserUpdateRequest(BaseModel):
     name: Optional[str] = None
     email: Optional[str] = None

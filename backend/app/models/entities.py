@@ -272,3 +272,15 @@ class ChatMessage(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     user = relationship("User", back_populates="chat_messages")
+
+class AuthActivity(Base):
+    __tablename__ = "auth_activity"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    user_id = Column(String(64), ForeignKey("users.id"), nullable=True)
+    event_type = Column(String(32), nullable=False)  # "REGISTER" | "LOGIN"
+    status = Column(String(32), nullable=False)      # "SUCCESS" | "FAILED"
+    name = Column(String(120), default="")
+    email = Column(String(255), nullable=False)
+    target_exam_id = Column(String(64), default="")
+    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
