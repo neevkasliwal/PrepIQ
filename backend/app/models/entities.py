@@ -9,6 +9,10 @@ from backend.app.core.database import Base
 def generate_uuid():
     return str(uuid.uuid4())
 
+def local_now() -> datetime:
+    """Return local wall-clock datetime without microseconds for clean SQLite storage."""
+    return datetime.now().replace(microsecond=0)
+
 class User(Base):
     __tablename__ = "users"
 
@@ -24,8 +28,8 @@ class User(Base):
     selected_subjects = Column(JSON, default=lambda: ["sub-phy", "sub-chem", "sub-math"])
     daily_goal_questions = Column(Integer, default=25)
     daily_completed_questions = Column(Integer, default=0)
-    joined_date = Column(String(64), default=lambda: datetime.now(timezone.utc).strftime("%Y-%m-%d"))
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    joined_date = Column(String(64), default=lambda: local_now().strftime("%Y-%m-%d"))
+    created_at = Column(DateTime, default=local_now)
 
     # Relationships
     attempts = relationship("TestAttempt", back_populates="user", cascade="all, delete-orphan")
@@ -283,4 +287,4 @@ class AuthActivity(Base):
     name = Column(String(120), default="")
     email = Column(String(255), nullable=False)
     target_exam_id = Column(String(64), default="")
-    created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    created_at = Column(DateTime, default=local_now)

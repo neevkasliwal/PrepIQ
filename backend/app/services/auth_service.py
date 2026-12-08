@@ -1,7 +1,8 @@
+from datetime import datetime
 from typing import List, Optional
 from sqlalchemy.orm import Session
 from fastapi import HTTPException, status
-from backend.app.models.entities import User, AuthActivity
+from backend.app.models.entities import User, AuthActivity, local_now
 from backend.app.schemas.entities import (
     UserRegisterRequest,
     UserLoginRequest,
@@ -13,6 +14,12 @@ from backend.app.schemas.entities import (
 )
 from backend.app.core.security import get_password_hash, verify_password, create_access_token
 
+def _format_local_timestamp(dt: Optional[datetime]) -> str:
+    if not dt:
+        return ""
+    tz_label = datetime.now().astimezone().tzname() or "Local"
+    return dt.strftime(f"%Y-%m-%d %I:%M:%S %p {tz_label}")
+
 def _log_auth_event(
     db: Session,
     event_type: str,
@@ -22,6 +29,7 @@ def _log_auth_event(
     user_id: Optional[str] = None,
     target_exam_id: str = "",
 ) -> AuthActivity:
+    now = local_now()
     entry = AuthActivity(
         user_id=user_id,
         event_type=event_type,
@@ -29,6 +37,7 @@ def _log_auth_event(
         name=name,
         email=email,
         target_exam_id=target_exam_id,
+        created_at=now,
     )
     db.add(entry)
     db.commit()
@@ -36,7 +45,7 @@ def _log_auth_event(
     user_part = f" name={name!r}" if name else ""
     exam_part = f" exam={target_exam_id}" if target_exam_id else ""
     id_part = f" user_id={user_id}" if user_id else ""
-    print(f"[AUTH {event_type} - {status_label}] email={email}{user_part}{exam_part}{id_part}", flush=True)
+    print(f"[{_format_local_timestamp(now)}] [AUTH {event_type} - {status_label}] email={email}{user_part}{exam_part}{id_part}", flush=True)
     return entry
 
 def register_user(db: Session, req: UserRegisterRequest) -> AuthResponse:
@@ -165,7 +174,7 @@ def list_auth_activity(db: Session, limit: int = 50) -> List[AuthActivitySchema]
             name=row.name or "",
             email=row.email,
             targetExamId=row.target_exam_id or "",
-            timestamp=row.created_at.isoformat() if row.created_at else "",
+            timestamp=_format_local_timestamp(row.created_at),
         )
         for row in rows
     ]
