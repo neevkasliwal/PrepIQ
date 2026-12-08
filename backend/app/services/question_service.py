@@ -542,17 +542,27 @@ TOPIC_QUESTION_TEMPLATES = [
 
 def find_topic_matched_templates(chapter_name: str, topic_name: Optional[str]) -> List[dict]:
     """
-    Selects verified examination templates matching the user's specific target chapter and topic.
+    Selects verified examination templates matching the user's specific target chapter and topic,
+    prioritizing templates that directly match the requested topic name.
     """
-    query = f"{chapter_name} {topic_name or ''}".lower()
-    matches = []
-    
-    # 1. Exact topic/chapter match
+    chap_q = (chapter_name or "").lower()
+    topic_q = (topic_name or "").lower()
+    topic_words = [w for w in re.split(r"[^a-z0-9]+", topic_q) if len(w) >= 4]
+
+    scored: List[tuple] = []
     for t in TOPIC_QUESTION_TEMPLATES:
-        if any(kw in query for kw in t["keywords"]) or t["chapter_match"] in query:
-            matches.append(t)
-            
-    return matches
+        t_topic = (t.get("topic") or "").lower()
+        kw_topic_hits = sum(1 for kw in t["keywords"] if kw in topic_q) + sum(
+            1 for w in topic_words if w in t_topic or any(w in kw for kw in t["keywords"])
+        )
+        kw_chap_hits = sum(1 for kw in t["keywords"] if kw in chap_q)
+        chap_match = 1 if t["chapter_match"] in f"{chap_q} {topic_q}" else 0
+        score = kw_topic_hits * 4 + kw_chap_hits * 2 + chap_match
+        if score > 0:
+            scored.append((score, t))
+
+    scored.sort(key=lambda pair: pair[0], reverse=True)
+    return [t for _, t in scored]
 def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> List[QuestionItemSchema]:
     """
     AI Question Generation Pipeline:
@@ -643,7 +653,7 @@ def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> Li
                 "sourceUrl": None,
                 "parentPyqId": ref_pyq.id if ref_pyq else req.parentPyqId,
                 "sourceDocumentId": req.sourceDocumentId,
-                "sourceReference": f"{chapter_name} Practice",
+                "sourceReference": topic_name or f"{chapter_name} Practice",
                 "verificationStatus": "VERIFIED"
             }
         else:
@@ -656,6 +666,8 @@ def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> Li
                     chapter_id=target_chap_id or (ref_pyq.chapter_id if ref_pyq else "chap-lom"),
                     chapter_name=chapter_name,
                     difficulty=effective_difficulty,
+                    topic_id=req.topicId,
+                    topic_name=req.topicName,
                 )
                 cand_norm = normalize_question_text(candidate["statement"])
                 if cand_norm not in seen_normalized:
@@ -672,6 +684,8 @@ def generate_grounded_questions(db: Session, req: QuestionGenerateRequest) -> Li
                     chapter_id=target_chap_id or "chap-lom",
                     chapter_name=chapter_name,
                     difficulty=effective_difficulty,
+                    topic_id=req.topicId,
+                    topic_name=req.topicName,
                 )
                 synth_counter += 1
 

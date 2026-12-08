@@ -74,39 +74,45 @@ export default function DashboardPage() {
 
       {/* 2. Top Metric Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3.5">
-        <Card className="coffee-stat-card coffee-interactive-lift justify-between">
+        <Card className="coffee-stat-card coffee-interactive-lift p-4 sm:p-5 flex flex-col justify-between gap-2.5">
           <span className="text-[12.5px] font-medium text-[#E0D3C8]">Tests Attempted</span>
-          <div className="text-[28px] leading-none font-semibold text-[#FFFAF5] tabular-nums">{testsAttemptedCount}</div>
-          <div className="text-[11px] text-[#C8E89E] flex items-center gap-1">
-            <CheckCircle2 className="w-3 h-3" />
+          <div className="text-[28px] leading-tight font-semibold tracking-tight text-[#FFFAF5] tabular-nums">
+            {testsAttemptedCount}
+          </div>
+          <div className="text-xs text-[#C8E89E] font-medium flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
             <span>2 CBT Drills Logged</span>
           </div>
         </Card>
 
-        <Card className="coffee-stat-card coffee-interactive-lift justify-between">
+        <Card className="coffee-stat-card coffee-interactive-lift p-4 sm:p-5 flex flex-col justify-between gap-2.5">
           <span className="text-[12.5px] font-medium text-[#E0D3C8]">Average Accuracy</span>
-          <div className="text-[28px] leading-none font-semibold text-[#FFD47C] tabular-nums">{overallAccuracy}%</div>
-          <div className="text-[11px] text-[#E0D3C8] tabular-nums">
+          <div className="text-[28px] leading-tight font-semibold tracking-tight text-[#FFD47C] tabular-nums">
+            {overallAccuracy}%
+          </div>
+          <div className="text-xs text-[#E0D3C8] tabular-nums">
             {totalCorrect} correct of {totalAttempted}
           </div>
         </Card>
 
-        <Card className="coffee-stat-card coffee-interactive-lift justify-between">
+        <Card className="coffee-stat-card coffee-interactive-lift p-4 sm:p-5 flex flex-col justify-between gap-2.5">
           <span className="text-[12.5px] font-medium text-[#E0D3C8]">Score Performance</span>
-          <div className="text-[28px] leading-none font-semibold text-[#FFFAF5] tabular-nums">{averagePercentage}%</div>
-          <div className="text-[11px] text-[#E0D3C8] tabular-nums">
+          <div className="text-[28px] leading-tight font-semibold tracking-tight text-[#FFFAF5] tabular-nums">
+            {averagePercentage}%
+          </div>
+          <div className="text-xs text-[#E0D3C8] tabular-nums">
             {totalScoreEarned} / {totalMaxScore} marks total
           </div>
         </Card>
 
-        <Card className="coffee-stat-card coffee-interactive-lift justify-between">
+        <Card className="coffee-stat-card coffee-interactive-lift p-4 sm:p-5 flex flex-col justify-between gap-2.5">
           <span className="text-[12.5px] font-medium text-[#E0D3C8]">Daily Goal</span>
-          <div className="text-[28px] leading-none font-semibold text-[#C8E89E] tabular-nums">
+          <div className="text-[28px] leading-tight font-semibold tracking-tight text-[#C8E89E] tabular-nums">
             {currentUser.dailyCompletedQuestions} / {currentUser.dailyGoalQuestions}
           </div>
           <Progress
-            value={(currentUser.dailyCompletedQuestions / currentUser.dailyGoalQuestions) * 100}
-            className="h-1.5 mt-1"
+            value={Math.min(100, (currentUser.dailyCompletedQuestions / Math.max(1, currentUser.dailyGoalQuestions)) * 100)}
+            className="h-2 mt-0.5"
           />
         </Card>
       </div>

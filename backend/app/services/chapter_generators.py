@@ -16,6 +16,8 @@ def _build_mcq(
     correct_text: str,
     distractors: List[str],
     solution: List[str],
+    topic_id: Optional[str] = None,
+    topic_name: Optional[str] = None,
 ) -> Dict:
     """Builds a verified MCQ dict with shuffled unique options."""
     unique_distractors: List[str] = []
@@ -57,7 +59,7 @@ def _build_mcq(
         "examId": exam_id,
         "subjectId": subject_id,
         "chapterId": chapter_id,
-        "topicId": f"top-{chapter_id}",
+        "topicId": topic_id or f"top-{chapter_id}",
         "questionType": "SINGLE_CORRECT",
         "difficulty": difficulty,
         "statement": statement,
@@ -69,7 +71,7 @@ def _build_mcq(
         "provenance": "GENERATED_SIMILAR",
         "source": "ai",
         "sourceUrl": None,
-        "sourceReference": f"{chapter_name} Practice",
+        "sourceReference": topic_name or f"{chapter_name} Practice",
         "verificationStatus": "VERIFIED",
     }
 
@@ -952,6 +954,8 @@ def synthesize_unique_question(
     chapter_id: str,
     chapter_name: str,
     difficulty: str,
+    topic_id: Optional[str] = None,
+    topic_name: Optional[str] = None,
 ) -> Dict:
     gen_fn = resolve_generator_key(chapter_id, chapter_name)
     stmt, ans, dist, sol = gen_fn(attempt)
@@ -966,4 +970,6 @@ def synthesize_unique_question(
         correct_text=ans,
         distractors=dist,
         solution=sol,
+        topic_id=topic_id,
+        topic_name=topic_name,
     )

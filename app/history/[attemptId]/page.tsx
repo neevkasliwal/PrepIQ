@@ -26,7 +26,7 @@ export default function AttemptDetailPage() {
   const params = useParams();
   const attemptId = params.attemptId as string;
 
-  const { testAttempts, tests, pyqs, generatedQuestions, toggleQuestionBookmark } = useAppStore();
+  const { testAttempts, tests, pyqs, generatedQuestions, bookmarks, toggleQuestionBookmark } = useAppStore();
 
   const attempt: TestAttempt | undefined = useMemo(() => {
     return testAttempts.find((a) => a.id === attemptId) || testAttempts[0];
@@ -183,15 +183,20 @@ export default function AttemptDetailPage() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => toggleQuestionBookmark(q.id)}
-                    className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
-                  >
-                    <Bookmark className={`w-3.5 h-3.5 ${q.bookmarked ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`} />
-                    <span>{q.bookmarked ? "Bookmarked" : "Bookmark"}</span>
-                  </Button>
+                  {(() => {
+                    const isSaved = bookmarks.some((b) => b.questionId === q.id);
+                    return (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => toggleQuestionBookmark(q)}
+                        className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                      >
+                        <Bookmark className={`w-3.5 h-3.5 ${isSaved ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`} />
+                        <span>{isSaved ? "Bookmarked" : "Bookmark"}</span>
+                      </Button>
+                    );
+                  })()}
                 </div>
               </div>
 

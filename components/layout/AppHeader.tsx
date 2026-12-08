@@ -34,12 +34,31 @@ interface NavItem {
 export const AppHeader: React.FC = () => {
   const pathname = usePathname();
   const router = useRouter();
-  const { currentUser, documents, bookmarks, logout } = useAppStore((state) => ({
+  const { currentUser, documents, bookmarks, wrongQuestions, testAttempts, resolvedWrongIds, logout } = useAppStore((state) => ({
     currentUser: state.currentUser,
     documents: state.documents,
     bookmarks: state.bookmarks,
+    wrongQuestions: state.wrongQuestions,
+    testAttempts: state.testAttempts,
+    resolvedWrongIds: state.resolvedWrongIds,
     logout: state.logout,
   }));
+
+  const weakCount = React.useMemo(() => {
+    const resolvedSet = new Set(resolvedWrongIds);
+    const ids = new Set<string>();
+    wrongQuestions.forEach((w) => {
+      if (!resolvedSet.has(w.questionId)) ids.add(w.questionId);
+    });
+    testAttempts.forEach((att) => {
+      Object.entries(att.responses || {}).forEach(([qId, resp]) => {
+        if (resp.isCorrect === false && !resolvedSet.has(qId)) {
+          ids.add(qId);
+        }
+      });
+    });
+    return ids.size;
+  }, [wrongQuestions, testAttempts, resolvedWrongIds]);
 
   const handleSignOut = () => {
     logout();
@@ -79,7 +98,7 @@ export const AppHeader: React.FC = () => {
       shortLabel: "Analysis",
       items: [
         { name: "Analytics", mobileLabel: "Analytics", href: "/analytics", icon: BarChart3 },
-        { name: "Weak Areas", mobileLabel: "Weak", href: "/weak-areas", icon: AlertOctagon, badge: "2 Active", highlight: true },
+        { name: "Weak Areas", mobileLabel: "Weak", href: "/weak-areas", icon: AlertOctagon, badge: weakCount > 0 ? `${weakCount} Active` : undefined, highlight: true },
         { name: "Previous Attempts", mobileLabel: "History", href: "/history", icon: History }
       ]
     },

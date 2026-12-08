@@ -27,6 +27,17 @@ import { MOCK_NOTEBOOKS, MOCK_BOOKMARKS } from "@/mocks/notebooks";
 import { INITIAL_CHAT_MESSAGES, CONTEXTUAL_RESPONSES } from "@/mocks/chatMessages";
 import { mentorService } from "@/services";
 
+export interface WeakAreaQuestion {
+  id: string;
+  questionId: string;
+  question: QuestionItem;
+  studentAnswer?: string;
+  correctAnswer?: string;
+  sourceTitle?: string;
+  attemptId?: string;
+  recordedAt: string;
+}
+
 interface AppState {
   // Demo Mode
   isDemoMode: boolean;
@@ -53,8 +64,14 @@ interface AppState {
   // Questions & PYQs
   pyqs: QuestionItem[];
   generatedQuestions: QuestionItem[];
-  toggleQuestionBookmark: (questionId: string) => void;
+  toggleQuestionBookmark: (questionOrId: string | QuestionItem, notebookId?: string, notes?: string) => void;
   addGeneratedQuestion: (question: QuestionItem) => void;
+
+  // Weak Areas (Incorrect Questions Tracking)
+  wrongQuestions: WeakAreaQuestion[];
+  resolvedWrongIds: string[];
+  recordWrongQuestion: (entry: Omit<WeakAreaQuestion, "id" | "recordedAt">) => void;
+  removeWrongQuestion: (questionId: string) => void;
 
   // Tests & Attempts
   tests: Test[];
@@ -154,18 +171,37 @@ export const useAppStore = create<AppState>()(
 
       pyqs: MOCK_PYQS,
       generatedQuestions: MOCK_GENERATED_QUESTIONS,
+      wrongQuestions: [],
+      resolvedWrongIds: [],
 
-      toggleQuestionBookmark: (questionId) => {
+      toggleQuestionBookmark: (questionOrId, notebookId, notes) => {
         const state = get();
-        const existing = state.bookmarks.find((b) => b.questionId === questionId);
+        const targetId = typeof questionOrId === "string" ? questionOrId : questionOrId.id;
+        const existing = state.bookmarks.find((b) => b.questionId === targetId);
         if (existing) {
           state.removeBookmark(existing.id);
         } else {
-          const q =
-            state.pyqs.find((item) => item.id === questionId) ||
-            state.generatedQuestions.find((item) => item.id === questionId);
-          if (q) {
-            state.addBookmark(q, state.notebooks[0]?.id || "nb-phy-pyqs");
+          const resolvedQuestion =
+            (typeof questionOrId !== "string" ? questionOrId : undefined) ||
+            state.pyqs.find((item) => item.id === targetId) ||
+            state.generatedQuestions.find((item) => item.id === targetId) ||
+            state.tests.flatMap((t) => t.questions).find((item) => item.id === targetId) ||
+            state.wrongQuestions.find((w) => w.questionId === targetId)?.question;
+
+          if (resolvedQuestion) {
+            let targetNotebookId = notebookId;
+            if (!targetNotebookId) {
+              const sub = (resolvedQuestion.subjectId || "").toLowerCase();
+              if (sub.includes("chem")) {
+                targetNotebookId = state.notebooks.find((n) => n.id === "nb-chem-organic")?.id;
+              } else if (sub.includes("math")) {
+                targetNotebookId = state.notebooks.find((n) => n.id === "nb-math-hard")?.id;
+              } else if (sub.includes("phy")) {
+                targetNotebookId = state.notebooks.find((n) => n.id === "nb-phy-pyqs")?.id;
+              }
+              targetNotebookId = targetNotebookId || state.notebooks[0]?.id || "nb-phy-pyqs";
+            }
+            state.addBookmark(resolvedQuestion, targetNotebookId, notes);
           }
         }
       },
@@ -173,6 +209,30 @@ export const useAppStore = create<AppState>()(
       addGeneratedQuestion: (question) =>
         set((state) => ({
           generatedQuestions: [question, ...state.generatedQuestions],
+        })),
+
+      recordWrongQuestion: (entry) =>
+        set((state) => {
+          const item: WeakAreaQuestion = {
+            ...entry,
+            id: `wrong-${entry.questionId}`,
+            recordedAt: new Date().toISOString(),
+          };
+          return {
+            wrongQuestions: [
+              item,
+              ...state.wrongQuestions.filter((w) => w.questionId !== entry.questionId),
+            ],
+            resolvedWrongIds: state.resolvedWrongIds.filter((id) => id !== entry.questionId),
+          };
+        }),
+
+      removeWrongQuestion: (questionId) =>
+        set((state) => ({
+          wrongQuestions: state.wrongQuestions.filter((w) => w.questionId !== questionId),
+          resolvedWrongIds: state.resolvedWrongIds.includes(questionId)
+            ? state.resolvedWrongIds
+            : [...state.resolvedWrongIds, questionId],
         })),
 
       tests: MOCK_TESTS,
@@ -184,24 +244,77 @@ export const useAppStore = create<AppState>()(
         })),
 
       saveTestAttempt: (attempt) =>
-        set((state) => ({
-          testAttempts: [attempt, ...state.testAttempts],
-          currentUser: {
-            ...state.currentUser,
-            dailyCompletedQuestions:
-              state.currentUser.dailyCompletedQuestions + attempt.attemptedCount,
-          },
-        })),
+        set((state) => {
+          const relatedTest = state.tests.find((t) => t.id === attempt.testId);
+          const questionPool = [
+            ...(relatedTest?.questions || []),
+            ...state.pyqs,
+            ...state.generatedQuestions,
+          ];
+          const newlyWrong: WeakAreaQuestion[] = [];
+          const newWrongIds = new Set<string>();
+
+          Object.entries(attempt.responses || {}).forEach(([qId, resp]) => {
+            if (resp.isCorrect === false) {
+              const q = questionPool.find((item) => item.id === qId);
+              if (q) {
+                const chosenOpt =
+                  resp.selectedOption !== undefined && q.options
+                    ? q.options.find((o) => o.index === resp.selectedOption)
+                    : undefined;
+                const correctOpt =
+                  q.correctOption !== undefined && q.options
+                    ? q.options.find((o) => o.index === q.correctOption)
+                    : undefined;
+                const studentAnswer = chosenOpt
+                  ? `${chosenOpt.label}: ${chosenOpt.text}`
+                  : resp.numericalInput || "Incorrect";
+                const correctAnswer = correctOpt
+                  ? `${correctOpt.label}: ${correctOpt.text}`
+                  : String(q.numericalAnswer ?? "");
+
+                newWrongIds.add(q.id);
+                newlyWrong.push({
+                  id: `wrong-${q.id}`,
+                  questionId: q.id,
+                  question: q,
+                  studentAnswer,
+                  correctAnswer,
+                  sourceTitle: attempt.testTitle,
+                  attemptId: attempt.id,
+                  recordedAt: attempt.submittedAt || new Date().toISOString(),
+                });
+              }
+            }
+          });
+
+          return {
+            testAttempts: [attempt, ...state.testAttempts],
+            wrongQuestions: [
+              ...newlyWrong,
+              ...state.wrongQuestions.filter((w) => !newWrongIds.has(w.questionId)),
+            ],
+            resolvedWrongIds: state.resolvedWrongIds.filter((id) => !newWrongIds.has(id)),
+            currentUser: {
+              ...state.currentUser,
+              dailyCompletedQuestions:
+                state.currentUser.dailyCompletedQuestions + attempt.attemptedCount,
+            },
+          };
+        }),
 
       notebooks: MOCK_NOTEBOOKS,
       bookmarks: MOCK_BOOKMARKS,
 
       addBookmark: (question, notebookId, notes) =>
         set((state) => {
+          if (state.bookmarks.some((b) => b.questionId === question.id)) {
+            return state;
+          }
           const newBookmark: BookmarkItem = {
             id: `bm-${Date.now()}`,
             questionId: question.id,
-            question,
+            question: { ...question, bookmarked: true },
             notebookId,
             savedAt: new Date().toISOString(),
             notes,
@@ -289,6 +402,12 @@ export const useAppStore = create<AppState>()(
             if (matchKey && CONTEXTUAL_RESPONSES[matchKey]) {
               replyContent = CONTEXTUAL_RESPONSES[matchKey].content;
               actions = CONTEXTUAL_RESPONSES[matchKey].actions;
+            } else if (/^(hi|his|hii|hello|hey|namaste)\b/i.test(content.trim())) {
+              replyContent = `Hi ${get().currentUser.name.split(" ")[0]}! Tell me which topic, formula, or test analysis you'd like help with today.`;
+              actions = [
+                { label: "Practice Studio", route: "/pyqs?mode=generate" },
+                { label: "Mock Tests", route: "/tests" }
+              ];
             } else if (lower.includes("weak") || lower.includes("improve") || lower.includes("mistake")) {
               replyContent = CONTEXTUAL_RESPONSES["find my weakest chapters"].content;
               actions = CONTEXTUAL_RESPONSES["find my weakest chapters"].actions;
@@ -296,7 +415,7 @@ export const useAppStore = create<AppState>()(
               replyContent = CONTEXTUAL_RESPONSES["analyse my last three tests"].content;
               actions = CONTEXTUAL_RESPONSES["analyse my last three tests"].actions;
             } else {
-              replyContent = `Thank you for your question, Aarav. In your active **JEE Main 2025** target, I recommend reinforcing high-weightage chapters (**Vectors & 3D Geometry**, **Laws of Motion**, and **Carbonyl Compounds**).\n\nYou can explore verified PYQs or launch a targeted CBT mock test anytime to sharpen your exam temperament.`;
+              replyContent = `I couldn't reach the mentor backend right now, ${get().currentUser.name.split(" ")[0]}. Make sure the API server is running, or share which subject/chapter ("Physics", "Matrices", "Friction", "Study plan") you want to work on!`;
               actions = [
                 { label: "Explore PYQs", route: "/pyqs" },
                 { label: "Attempt CBT Mock", route: "/tests" }
@@ -337,6 +456,8 @@ export const useAppStore = create<AppState>()(
           testAttempts: MOCK_TEST_ATTEMPTS,
           notebooks: MOCK_NOTEBOOKS,
           bookmarks: MOCK_BOOKMARKS,
+          wrongQuestions: [],
+          resolvedWrongIds: [],
           chatMessages: INITIAL_CHAT_MESSAGES,
           isChatTyping: false,
         });
@@ -353,6 +474,8 @@ export const useAppStore = create<AppState>()(
         tests: state.tests,
         bookmarks: state.bookmarks,
         notebooks: state.notebooks,
+        wrongQuestions: state.wrongQuestions,
+        resolvedWrongIds: state.resolvedWrongIds,
         theme: state.theme,
       }),
     }

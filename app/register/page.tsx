@@ -100,7 +100,7 @@ export default function RegisterPage() {
             Full Name
           </label>
           <div className="relative">
-            <User className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+            <User className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
             <input
               id="register-name"
               type="text"
@@ -108,7 +108,7 @@ export default function RegisterPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="e.g. Aarav Sharma"
-              className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+              className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
               required
             />
           </div>
@@ -119,7 +119,7 @@ export default function RegisterPage() {
             Email Address
           </label>
           <div className="relative">
-            <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+            <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
             <input
               id="register-email"
               type="email"
@@ -127,7 +127,7 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+              className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
               required
             />
           </div>
@@ -141,7 +141,7 @@ export default function RegisterPage() {
             id="register-exam"
             value={targetExamId}
             onChange={(e) => setTargetExamId(e.target.value as ExamId)}
-            className="w-full px-3 py-2 text-xs min-h-[40px]"
+            className="w-full px-3 py-2 text-xs h-[40px]"
           >
             {EXAMINATIONS_LIST.map((exam) => (
               <option key={exam.id} value={exam.id}>
@@ -156,7 +156,7 @@ export default function RegisterPage() {
             Password
           </label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+            <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
             <input
               id="register-password"
               type={showPassword ? "text" : "password"}
@@ -164,7 +164,7 @@ export default function RegisterPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Min. 6 characters"
-              className="w-full pl-9 pr-10 py-2 text-xs min-h-[40px]"
+              className="w-full pl-10 pr-10 py-2 text-xs h-[40px]"
               required
             />
             <button
@@ -183,7 +183,7 @@ export default function RegisterPage() {
             Confirm Password
           </label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+            <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
             <input
               id="register-confirm-password"
               type={showPassword ? "text" : "password"}
@@ -191,7 +191,7 @@ export default function RegisterPage() {
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Repeat password"
-              className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+              className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
               required
             />
           </div>

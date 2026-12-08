@@ -111,17 +111,23 @@
     font-weight: 500;
   }
 
-  /* Form controls */
-  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
-  select {
+  /* Form controls (:where keeps specificity 0,0,0 so Tailwind utilities like pl-9/pr-10 win) */
+  :where(
+    input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]),
+    select
+  ) {
     background-color: rgba(37, 25, 19, 0.48);
     color: #FFFAF5;
     border: 1px solid rgba(255, 240, 226, 0.18);
     border-radius: 12px;
     min-height: 40px;
-    padding: 8px 11px;
+    padding: 8px 12px;
     font-size: 13px;
     transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  :where(select) {
+    height: 40px;
   }
 
   input::placeholder,
@@ -245,8 +251,13 @@
   }
 
   .coffee-stat-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 16px 18px;
     min-width: 155px;
-    min-height: 108px;
+    min-height: 112px;
     border-radius: 18px;
     background-color: rgba(255, 240, 226, 0.08);
     border: 1px solid rgba(255, 240, 226, 0.16);

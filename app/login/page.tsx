@@ -298,14 +298,14 @@ function LoginViewContent() {
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                   <input
                     id="login-email"
                     type="email"
                     autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+                    className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
                     placeholder="you@example.com"
                     required
                   />
@@ -322,14 +322,14 @@ function LoginViewContent() {
                   </Link>
                 </div>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                  <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                   <input
                     id="login-password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full pl-9 pr-10 py-2 text-xs min-h-[40px]"
+                    className="w-full pl-10 pr-10 py-2 text-xs h-[40px]"
                     placeholder="Enter your password"
                     required
                   />
@@ -368,14 +368,14 @@ function LoginViewContent() {
                     Full Name
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                    <User className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                     <input
                       id="reg-name"
                       type="text"
                       autoComplete="name"
                       value={regName}
                       onChange={(e) => setRegName(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+                      className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
                       placeholder="e.g. Aarav Sharma"
                       required
                     />
@@ -390,7 +390,7 @@ function LoginViewContent() {
                     id="reg-exam"
                     value={regExamId}
                     onChange={(e) => setRegExamId(e.target.value as ExamId)}
-                    className="w-full px-3 py-2 text-xs min-h-[40px]"
+                    className="w-full px-3 py-2 text-xs h-[40px]"
                   >
                     {EXAMINATIONS_LIST.map((exam) => (
                       <option key={exam.id} value={exam.id}>
@@ -406,14 +406,14 @@ function LoginViewContent() {
                   Email Address
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                   <input
                     id="reg-email"
                     type="email"
                     autoComplete="email"
                     value={regEmail}
                     onChange={(e) => setRegEmail(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+                    className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
                     placeholder="you@example.com"
                     required
                   />
@@ -426,14 +426,14 @@ function LoginViewContent() {
                     Password
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                     <input
                       id="reg-password"
                       type={showRegPassword ? "text" : "password"}
                       autoComplete="new-password"
                       value={regPassword}
                       onChange={(e) => setRegPassword(e.target.value)}
-                      className="w-full pl-9 pr-9 py-2 text-xs min-h-[40px]"
+                      className="w-full pl-10 pr-10 py-2 text-xs h-[40px]"
                       placeholder="Min. 6 characters"
                       required
                     />
@@ -453,14 +453,14 @@ function LoginViewContent() {
                     Confirm Password
                   </label>
                   <div className="relative">
-                    <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
+                    <Lock className="w-4 h-4 text-muted-foreground absolute left-3.5 top-3 pointer-events-none" />
                     <input
                       id="reg-confirm"
                       type={showRegPassword ? "text" : "password"}
                       autoComplete="new-password"
                       value={regConfirmPassword}
                       onChange={(e) => setRegConfirmPassword(e.target.value)}
-                      className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
+                      className="w-full pl-10 pr-3 py-2 text-xs h-[40px]"
                       placeholder="Repeat password"
                       required
                     />

@@ -1,14 +1,17 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { CHAPTERS } from "@/mocks/chapters";
 import { SUBJECTS } from "@/mocks/subjects";
+import { TOPICS } from "@/mocks/topics";
 import { OFFICIAL_PYQ_PAPERS, OfficialPYQPaper } from "@/mocks/previousYearPapers";
 import { Test, QuestionItem, ExamId } from "@/types";
-import { testService } from "@/services";
+import { testService, questionService } from "@/services";
+import { getExamMarking } from "@/utils/scoringEngine";
+import { synthesizeChapterQuestions } from "@/utils/chapterQuestionSynthesizer";
 import {
   FileText,
   Clock,
@@ -32,9 +35,27 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
+const DURATION_QUESTION_COUNT: Record<number, number> = {
+  15: 5,
+  30: 10,
+  45: 12,
+  60: 20,
+  180: 25,
+};
+
+function deduplicateByStatement(list: QuestionItem[]): QuestionItem[] {
+  const seen = new Set<string>();
+  return list.filter((q) => {
+    const key = (q.statement || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export default function TestsPage() {
   const router = useRouter();
-  const { tests, selectedExamId, pyqs, generatedQuestions, addTest } = useAppStore();
+  const { tests, selectedExamId, pyqs, generatedQuestions, addTest, addGeneratedQuestion } = useAppStore();
 
   // Active top-level tab: "PYQ_PAPERS" or "CHAPTER_CUSTOM"
   const [activeCatalogTab, setActiveCatalogTab] = useState<"PYQ_PAPERS" | "CHAPTER_CUSTOM">("PYQ_PAPERS");
@@ -44,16 +65,59 @@ export default function TestsPage() {
   const [testTitle, setTestTitle] = useState("Custom Diagnostic Drill");
   const [selectedSubjectId, setSelectedSubjectId] = useState("sub-phy");
   const [selectedChapterIds, setSelectedChapterIds] = useState<string[]>(["chap-lom"]);
+  const [selectedTopicId, setSelectedTopicId] = useState<string>("ALL");
   const [includePYQs, setIncludePYQs] = useState(true);
   const [includeGenerated, setIncludeGenerated] = useState(true);
   const [durationMinutes, setDurationMinutes] = useState(30);
+  const [isCreatingTest, setIsCreatingTest] = useState(false);
 
-  const availableSubjects = SUBJECTS.filter(
-    (s) => s.examId === selectedExamId || (selectedExamId === "jee-adv" && s.examId === "jee-main")
+  const availableSubjects = useMemo(() => {
+    const withChapters = SUBJECTS.filter(
+      (s) =>
+        (s.examId === selectedExamId || (selectedExamId === "jee-adv" && s.examId === "jee-main")) &&
+        CHAPTERS.some((c) => c.subjectId === s.id)
+    );
+    if (withChapters.length > 0) return withChapters;
+    return SUBJECTS.filter(
+      (s) => s.examId === "jee-main" && CHAPTERS.some((c) => c.subjectId === s.id)
+    );
+  }, [selectedExamId]);
+
+  useEffect(() => {
+    if (availableSubjects.length === 0) return;
+    if (!availableSubjects.some((s) => s.id === selectedSubjectId)) {
+      const nextSub = availableSubjects[0];
+      setSelectedSubjectId(nextSub.id);
+      const firstChap = CHAPTERS.find((c) => c.subjectId === nextSub.id);
+      if (firstChap) setSelectedChapterIds([firstChap.id]);
+      setSelectedTopicId("ALL");
+    }
+  }, [availableSubjects, selectedSubjectId]);
+
+  const availableChapters = useMemo(() => {
+    return CHAPTERS.filter((c) => c.subjectId === selectedSubjectId || selectedSubjectId === "ALL");
+  }, [selectedSubjectId]);
+
+  // All topics belonging to the selected subject (with selected chapters listed first)
+  const subjectTopics = useMemo(() => {
+    const chapIds = new Set(availableChapters.map((c) => c.id));
+    const allForSubject = TOPICS.filter((t) => chapIds.has(t.chapterId));
+    return [...allForSubject].sort((a, b) => {
+      const aSelected = selectedChapterIds.includes(a.chapterId) ? 0 : 1;
+      const bSelected = selectedChapterIds.includes(b.chapterId) ? 0 : 1;
+      return aSelected - bSelected;
+    });
+  }, [availableChapters, selectedChapterIds]);
+
+  const selectedTopic = useMemo(
+    () => (selectedTopicId === "ALL" ? null : TOPICS.find((t) => t.id === selectedTopicId) || null),
+    [selectedTopicId]
   );
 
-  const availableChapters = CHAPTERS.filter(
-    (c) => c.subjectId === selectedSubjectId || selectedSubjectId === "ALL"
+  const targetQuestionCount = DURATION_QUESTION_COUNT[durationMinutes] || 10;
+  const markingScheme = useMemo(
+    () => getExamMarking(selectedExamId, selectedSubjectId),
+    [selectedExamId, selectedSubjectId]
   );
 
   // Retrieve the 2 official previous year papers for the selected exam
@@ -69,50 +133,177 @@ export default function TestsPage() {
   }, [tests]);
 
   const handleToggleChapter = (chapId: string) => {
+    let nextIds: string[];
     if (selectedChapterIds.includes(chapId)) {
       if (selectedChapterIds.length > 1) {
-        setSelectedChapterIds(selectedChapterIds.filter((id) => id !== chapId));
+        nextIds = selectedChapterIds.filter((id) => id !== chapId);
+      } else {
+        return;
       }
     } else {
-      setSelectedChapterIds([...selectedChapterIds, chapId]);
+      nextIds = [...selectedChapterIds, chapId];
+    }
+    setSelectedChapterIds(nextIds);
+    if (selectedTopic && !nextIds.includes(selectedTopic.chapterId)) {
+      setSelectedTopicId("ALL");
     }
   };
 
-  const handleCreateCustomTest = (e: React.FormEvent) => {
+  const handleSelectTopic = (topicId: string) => {
+    setSelectedTopicId(topicId);
+    if (topicId !== "ALL") {
+      const topicObj = TOPICS.find((t) => t.id === topicId);
+      if (topicObj) {
+        setSelectedChapterIds([topicObj.chapterId]);
+      }
+    }
+  };
+
+  const handleCreateCustomTest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isCreatingTest) return;
+    setIsCreatingTest(true);
 
-    // Pool questions from PYQs and generated questions
-    let pool: QuestionItem[] = [];
-    if (includePYQs) {
-      pool = [...pool, ...pyqs.filter((q) => selectedChapterIds.includes(q.chapterId))];
+    try {
+      const activeChapterIds = selectedTopic ? [selectedTopic.chapterId] : selectedChapterIds;
+      const topicKeywords = selectedTopic
+        ? selectedTopic.name
+            .toLowerCase()
+            .split(/[^a-z0-9]+/)
+            .filter((w) => w.length >= 4)
+        : [];
+
+      const matchesTopic = (q: QuestionItem) => {
+        if (!selectedTopic) return true;
+        if (q.topicId === selectedTopic.id) return true;
+        const txt = `${q.statement} ${q.sourceReference || ""}`.toLowerCase();
+        return topicKeywords.some((kw) => txt.includes(kw));
+      };
+
+      // 1. Collect matching existing questions when PYQs are included
+      let pool: QuestionItem[] = [];
+      if (includePYQs && !selectedTopic) {
+        pool = [...pool, ...pyqs.filter((q) => activeChapterIds.includes(q.chapterId))];
+      } else if (includePYQs && selectedTopic) {
+        pool = [...pool, ...pyqs.filter((q) => q.chapterId === selectedTopic.chapterId && matchesTopic(q))];
+      }
+
+      if (includeGenerated) {
+        const matchedGen = generatedQuestions.filter(
+          (q) => activeChapterIds.includes(q.chapterId) && matchesTopic(q)
+        );
+        pool = [...pool, ...matchedGen];
+      }
+
+      pool = deduplicateByStatement(pool);
+
+      // 2. Generate topic/chapter questions when a specific topic is picked, AI variations enabled, or pool < targetQuestionCount
+      const needGeneration = !!selectedTopic || includeGenerated || pool.length < targetQuestionCount;
+      const genCount = selectedTopic
+        ? targetQuestionCount
+        : Math.max(0, targetQuestionCount - pool.length);
+
+      if (needGeneration && genCount > 0) {
+        const effectiveExam = CHAPTERS.some(
+          (c) => activeChapterIds.includes(c.id) && c.examId === selectedExamId
+        )
+          ? selectedExamId
+          : "jee-main";
+
+        const perChapterBase = Math.max(1, Math.ceil(genCount / activeChapterIds.length));
+        const generatedBatches: QuestionItem[] = [];
+
+        for (const chapId of activeChapterIds) {
+          const chapObj = CHAPTERS.find((c) => c.id === chapId);
+          try {
+            const generated = await questionService.generateQuestions({
+              examId: effectiveExam as ExamId,
+              subjectId: selectedSubjectId,
+              chapterId: chapId,
+              chapterName: chapObj?.name,
+              topicId: selectedTopic?.id,
+              topicName: selectedTopic?.name,
+              count: selectedTopic ? targetQuestionCount : perChapterBase,
+              difficulty: "MEDIUM",
+              generationMode: "SIMILAR_PYQ",
+            });
+            if (Array.isArray(generated)) {
+              generatedBatches.push(...generated);
+            }
+          } catch {
+            const fallback = synthesizeChapterQuestions(
+              chapId,
+              chapObj?.name || "Target Chapter",
+              selectedSubjectId,
+              effectiveExam as ExamId,
+              selectedTopic ? targetQuestionCount : perChapterBase,
+              "MEDIUM",
+              pyqs,
+              generatedQuestions
+            ).map((q) => ({
+              ...q,
+              topicId: selectedTopic?.id || q.topicId,
+              sourceReference: selectedTopic?.name || q.sourceReference,
+              source: "ai" as const,
+            }));
+            fallback.forEach((q) => addGeneratedQuestion(q));
+            generatedBatches.push(...fallback);
+          }
+        }
+
+        // Prioritize newly generated topic-targeted questions first when a specific topic is chosen
+        pool = selectedTopic
+          ? deduplicateByStatement([...generatedBatches, ...pool])
+          : deduplicateByStatement([...pool, ...generatedBatches]);
+      }
+
+      // 3. Ensure exact target question count based on selected duration
+      let finalQuestions = pool.slice(0, targetQuestionCount);
+      if (finalQuestions.length < targetQuestionCount) {
+        const chapId = activeChapterIds[0] || "chap-lom";
+        const chapObj = CHAPTERS.find((c) => c.id === chapId);
+        const extra = synthesizeChapterQuestions(
+          chapId,
+          chapObj?.name || "Target Chapter",
+          selectedSubjectId,
+          selectedExamId,
+          targetQuestionCount - finalQuestions.length,
+          "MEDIUM",
+          pyqs,
+          generatedQuestions
+        ).map((q) => ({
+          ...q,
+          topicId: selectedTopic?.id || q.topicId,
+          sourceReference: selectedTopic?.name || q.sourceReference,
+          source: "ai" as const,
+        }));
+        finalQuestions = deduplicateByStatement([...finalQuestions, ...extra]).slice(0, targetQuestionCount);
+      }
+
+      const newTestId = `test-custom-${Date.now()}`;
+      const newTest: Test = {
+        id: newTestId,
+        title: selectedTopic ? `${testTitle} — ${selectedTopic.name}` : testTitle,
+        examId: selectedExamId,
+        testType: "CUSTOM_PRACTICE",
+        durationMinutes,
+        totalMarks: finalQuestions.length * markingScheme.positive,
+        questions: finalQuestions,
+        subjectIds: [selectedSubjectId],
+        chapterIds: activeChapterIds,
+        description: selectedTopic
+          ? `Topic-focused drill on ${selectedTopic.name} (${finalQuestions.length}Q • ${durationMinutes} mins).`
+          : `Student-configured diagnostic drill targeting ${activeChapterIds.length} chapter(s) (${finalQuestions.length}Q • ${durationMinutes} mins).`,
+        createdAt: new Date().toISOString()
+      };
+
+      addTest(newTest);
+      testService.createTest(newTest).catch(() => {});
+      setIsBuilderOpen(false);
+      router.push(`/tests/cbt/${newTestId}`);
+    } finally {
+      setIsCreatingTest(false);
     }
-    if (includeGenerated) {
-      pool = [...pool, ...generatedQuestions.filter((q) => selectedChapterIds.includes(q.chapterId))];
-    }
-
-    if (pool.length === 0) {
-      pool = [...pyqs.slice(0, 3)];
-    }
-
-    const newTestId = `test-custom-${Date.now()}`;
-    const newTest: Test = {
-      id: newTestId,
-      title: testTitle,
-      examId: selectedExamId,
-      testType: "CUSTOM_PRACTICE",
-      durationMinutes,
-      totalMarks: pool.length * 4,
-      questions: pool,
-      subjectIds: [selectedSubjectId],
-      chapterIds: selectedChapterIds,
-      description: `Student-configured diagnostic drill targeting ${selectedChapterIds.length} chapter(s).`,
-      createdAt: new Date().toISOString()
-    };
-
-    addTest(newTest);
-    testService.createTest(newTest).catch(() => {});
-    setIsBuilderOpen(false);
-    router.push(`/tests/cbt/${newTestId}`);
   };
 
   const examDisplayNames: Record<ExamId, string> = {
@@ -440,11 +631,13 @@ export default function TestsPage() {
               <select
                 value={selectedSubjectId}
                 onChange={(e) => {
-                  setSelectedSubjectId(e.target.value);
-                  const firstChap = CHAPTERS.find((c) => c.subjectId === e.target.value);
+                  const newSub = e.target.value;
+                  setSelectedSubjectId(newSub);
+                  const firstChap = CHAPTERS.find((c) => c.subjectId === newSub);
                   if (firstChap) setSelectedChapterIds([firstChap.id]);
+                  setSelectedTopicId("ALL");
                 }}
-                className="w-full text-xs px-3 py-2 min-h-[40px]"
+                className="w-full text-xs px-3 py-2 h-[40px]"
               >
                 {availableSubjects.map((s) => (
                   <option key={s.id} value={s.id}>{s.name}</option>
@@ -460,7 +653,7 @@ export default function TestsPage() {
                   {selectedChapterIds.length} selected
                 </span>
               </div>
-              <div className="max-h-44 overflow-y-auto p-2 border border-[rgba(255,240,226,0.18)] rounded-[14px] space-y-1 bg-[rgba(255,240,226,0.06)]">
+              <div className="max-h-36 overflow-y-auto p-2 border border-[rgba(255,240,226,0.18)] rounded-[14px] space-y-1 bg-[rgba(255,240,226,0.06)]">
                 {availableChapters.map((c) => (
                   <button
                     key={c.id}
@@ -479,19 +672,61 @@ export default function TestsPage() {
               </div>
             </div>
 
-            {/* Duration Selector */}
+            {/* All Topics of Selected Subject */}
             <div className="space-y-1.5">
-              <label className="block text-[12.5px] font-medium text-[#E0D3C8]">Duration (Minutes)</label>
+              <div className="flex items-center justify-between">
+                <label htmlFor="custom-topic-select" className="text-[12.5px] font-medium text-[#E0D3C8]">
+                  Select Topic ({subjectTopics.length} in Subject)
+                </label>
+                {selectedTopic && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedTopicId("ALL")}
+                    className="text-[11px] text-[#FFD47C] hover:underline"
+                  >
+                    Reset to All Topics
+                  </button>
+                )}
+              </div>
               <select
+                id="custom-topic-select"
+                value={selectedTopicId}
+                onChange={(e) => handleSelectTopic(e.target.value)}
+                className="w-full text-xs px-3 py-2 h-[40px]"
+              >
+                <option value="ALL">All Topics (Across Selected Chapters)</option>
+                {subjectTopics.map((topic) => {
+                  const chap = CHAPTERS.find((c) => c.id === topic.chapterId);
+                  return (
+                    <option key={topic.id} value={topic.id}>
+                      {topic.name}{chap ? ` — ${chap.name}` : ""}
+                    </option>
+                  );
+                })}
+              </select>
+            </div>
+
+            {/* Duration & Dynamic Question Count Selector */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <label htmlFor="custom-duration-select" className="text-[12.5px] font-medium text-[#E0D3C8]">
+                  Duration & Question Count
+                </label>
+                <span className="text-[11px] font-semibold text-[#C8E89E] tabular-nums">
+                  {targetQuestionCount} Questions • {targetQuestionCount * markingScheme.positive} Marks
+                </span>
+              </div>
+              <select
+                id="custom-duration-select"
                 value={durationMinutes}
                 onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                className="w-full text-xs px-3 py-2 min-h-[40px]"
+                className="w-full text-xs px-3 py-2 h-[40px]"
               >
-                <option value={15}>15 Minutes (Rapid Drill)</option>
-                <option value={30}>30 Minutes (Standard Quiz)</option>
-                <option value={45}>45 Minutes (Chapter Test)</option>
-                <option value={60}>60 Minutes (Full Unit Practice)</option>
-                <option value={180}>180 Minutes (Full Length 3-Hour)</option>
+                <option value={15}>15 Minutes — 5 Questions (Rapid Drill)</option>
+                <option value={30}>30 Minutes — 10 Questions (Standard Quiz)</option>
+                <option value={45}>45 Minutes — 12 Questions (Chapter Test)</option>
+                <option value={60}>60 Minutes — 20 Questions (Full Unit Practice)</option>
+                <option value={180}>180 Minutes — 25 Questions (Full Length Session)</option>
               </select>
             </div>
 
@@ -525,13 +760,14 @@ export default function TestsPage() {
                 variant="outline"
                 size="sm"
                 onClick={() => setIsBuilderOpen(false)}
+                disabled={isCreatingTest}
                 className="text-xs"
               >
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="text-xs gap-1.5">
+              <Button type="submit" size="sm" disabled={isCreatingTest} className="text-xs gap-1.5">
                 <Play className="w-3.5 h-3.5 fill-[#251913]" />
-                <span>Launch CBT Exam</span>
+                <span>{isCreatingTest ? `Generating ${targetQuestionCount} Questions...` : `Launch CBT Exam (${targetQuestionCount}Q)`}</span>
               </Button>
             </div>
           </form>

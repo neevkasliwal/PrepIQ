@@ -380,13 +380,7 @@ export const mentorService = {
   sendMessage: async (content: string): Promise<ChatMessage> => {
     return apiFetch<ChatMessage>("/chat/messages", {
       method: "POST",
-      body: { content },
-      mockFallback: () => ({
-        id: `msg-${Date.now()}`,
-        sender: "assistant",
-        content: `I've analyzed your question on "${content}". Let's review the core mechanics derivations!`,
-        timestamp: "Just now"
-      })
+      body: { content }
     });
   },
   clearChat: async (): Promise<void> => {

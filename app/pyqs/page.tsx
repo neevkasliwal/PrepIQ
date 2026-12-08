@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo, Suspense } from "react";
+import React, { useState, useEffect, useMemo, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAppStore } from "@/store/useAppStore";
 import { SUBJECTS } from "@/mocks/subjects";
@@ -58,7 +58,9 @@ function MergedPYQStudioContent() {
   const {
     pyqs,
     generatedQuestions,
+    bookmarks,
     toggleQuestionBookmark,
+    recordWrongQuestion,
     selectedExamId,
     addGeneratedQuestion,
     addTest
@@ -116,6 +118,8 @@ function MergedPYQStudioContent() {
   const [generationProgress, setGenerationProgress] = useState<number>(0);
   const [chapterQuestions, setChapterQuestions] = useState<QuestionItem[]>([]);
   const [isLoadingChapterQs, setIsLoadingChapterQs] = useState<boolean>(false);
+  const loadedChapterRef = useRef<string>("");
+  const lastTopUpKeyRef = useRef<string>("");
 
   const [genUserAnswers, setGenUserAnswers] = useState<Record<string, number>>({});
   const [genNumericalInputs, setGenNumericalInputs] = useState<Record<string, string>>({});
@@ -203,12 +207,14 @@ function MergedPYQStudioContent() {
       .getByChapter(genChapterId)
       .then((res) => {
         if (active) {
+          loadedChapterRef.current = genChapterId;
           setChapterQuestions(deduplicateQuestions(Array.isArray(res) ? res : []));
           setIsLoadingChapterQs(false);
         }
       })
       .catch(() => {
         if (active) {
+          loadedChapterRef.current = genChapterId;
           const fallback = deduplicateQuestions(
             [...pyqs, ...generatedQuestions].filter((q) => q.chapterId === genChapterId)
           );
@@ -221,6 +227,67 @@ function MergedPYQStudioContent() {
       active = false;
     };
   }, [genChapterId, pyqs, generatedQuestions]);
+
+  // Ensure selected Quantity (e.g. 25 Questions = 100 Marks for JEE Main) is always met for the active chapter
+  useEffect(() => {
+    if (viewMode !== "GENERATE" || isLoadingChapterQs || isGenerating) return;
+    if (loadedChapterRef.current !== genChapterId) return;
+    if (chapterQuestions.length >= questionCount) return;
+
+    const topUpKey = `${genChapterId}:${questionCount}`;
+    if (lastTopUpKeyRef.current === topUpKey) return;
+    lastTopUpKeyRef.current = topUpKey;
+
+    const deficit = questionCount - chapterQuestions.length;
+    let active = true;
+
+    questionService
+      .generateQuestions({
+        examId: effectiveExamIdForStore,
+        subjectId: genSubjectId,
+        chapterId: genChapterId,
+        chapterName: activeGenChapterName,
+        difficulty: genDifficulty,
+        count: deficit,
+        generationMode: "SIMILAR_PYQ",
+      })
+      .then((res) => {
+        if (!active) return;
+        const freshList = Array.isArray(res) ? res : [];
+        setChapterQuestions((prev) => deduplicateQuestions([...prev, ...freshList]));
+      })
+      .catch(() => {
+        if (!active) return;
+        const fallback = synthesizeChapterQuestions(
+          genChapterId,
+          activeGenChapterName,
+          genSubjectId,
+          effectiveExamIdForStore as any,
+          deficit,
+          genDifficulty as any,
+          pyqs,
+          generatedQuestions
+        ).map((q) => ({ ...q, source: "ai" as const }));
+        setChapterQuestions((prev) => deduplicateQuestions([...prev, ...fallback]));
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    viewMode,
+    genChapterId,
+    genSubjectId,
+    activeGenChapterName,
+    genDifficulty,
+    questionCount,
+    isLoadingChapterQs,
+    isGenerating,
+    chapterQuestions.length,
+    effectiveExamIdForStore,
+    pyqs,
+    generatedQuestions,
+  ]);
 
   // Available chapters for PYQ Explorer filter (decided by selected subject)
   const pyqFilterChapters = useMemo(() => {
@@ -633,17 +700,22 @@ function MergedPYQStudioContent() {
                       </div>
 
                       <div className="flex items-center gap-1.5">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => toggleQuestionBookmark(q.id)}
-                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
-                        >
-                          <Bookmark
-                            className={`w-3.5 h-3.5 ${q.bookmarked ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`}
-                          />
-                          <span>{q.bookmarked ? "Saved" : "Save"}</span>
-                        </Button>
+                        {(() => {
+                          const isSaved = bookmarks.some((b) => b.questionId === q.id);
+                          return (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => toggleQuestionBookmark(q)}
+                              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                            >
+                              <Bookmark
+                                className={`w-3.5 h-3.5 ${isSaved ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`}
+                              />
+                              <span>{isSaved ? "Saved" : "Save"}</span>
+                            </Button>
+                          );
+                        })()}
 
                         <Button
                           size="sm"
@@ -682,9 +754,19 @@ function MergedPYQStudioContent() {
                             <button
                               key={opt.id}
                               type="button"
-                              onClick={() =>
-                                setPyqSelectedAnswers((prev) => ({ ...prev, [q.id]: opt.index }))
-                              }
+                              onClick={() => {
+                                setPyqSelectedAnswers((prev) => ({ ...prev, [q.id]: opt.index }));
+                                if (q.correctOption !== undefined && opt.index !== q.correctOption) {
+                                  const correctOpt = q.options?.find((o) => o.index === q.correctOption);
+                                  recordWrongQuestion({
+                                    questionId: q.id,
+                                    question: q,
+                                    studentAnswer: `${opt.label}: ${opt.text}`,
+                                    correctAnswer: correctOpt ? `${correctOpt.label}: ${correctOpt.text}` : undefined,
+                                    sourceTitle: "Question Bank Practice",
+                                  });
+                                }
+                              }}
                               className={`p-3 rounded-[14px] border text-left text-xs transition-all flex items-start gap-2.5 cursor-pointer ${optClasses}`}
                             >
                               <span className="w-5 h-5 rounded-full bg-[rgba(255,240,226,0.12)] flex items-center justify-center font-semibold text-[11px] shrink-0 text-[#FFFAF5]">
@@ -955,7 +1037,7 @@ function MergedPYQStudioContent() {
                 <div className="flex items-center gap-1.5 tabular-nums">
                   <span className="text-muted-foreground text-[11px] uppercase">Net Score:</span>
                   <Badge variant={practiceStats.score >= 0 ? "success" : "destructive"} className="font-semibold text-xs">
-                    {practiceStats.score >= 0 ? `+${practiceStats.score}` : practiceStats.score} Marks
+                    {practiceStats.score >= 0 ? `+${practiceStats.score}` : practiceStats.score} / {displayedChapterQuestions.length * markingScheme.positive} Marks
                   </Badge>
                 </div>
               </div>
@@ -1012,6 +1094,22 @@ function MergedPYQStudioContent() {
                           <span className="text-[11px] text-muted-foreground truncate max-w-[220px]">
                             {formatCleanSourceLabel(q)}
                           </span>
+                          {(() => {
+                            const isSaved = bookmarks.some((b) => b.questionId === q.id);
+                            return (
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => toggleQuestionBookmark(q)}
+                                className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground gap-1"
+                              >
+                                <Bookmark
+                                  className={`w-3.5 h-3.5 ${isSaved ? "fill-[#FFD47C] text-[#FFD47C]" : ""}`}
+                                />
+                                <span>{isSaved ? "Saved" : "Save"}</span>
+                              </Button>
+                            );
+                          })()}
                         </div>
                       </div>
 
@@ -1050,9 +1148,19 @@ function MergedPYQStudioContent() {
                               <button
                                 key={opt.id}
                                 type="button"
-                                onClick={() =>
-                                  setGenUserAnswers((prev) => ({ ...prev, [q.id]: opt.index }))
-                                }
+                                onClick={() => {
+                                  setGenUserAnswers((prev) => ({ ...prev, [q.id]: opt.index }));
+                                  if (q.correctOption !== undefined && opt.index !== q.correctOption) {
+                                    const correctOpt = q.options?.find((o) => o.index === q.correctOption);
+                                    recordWrongQuestion({
+                                      questionId: q.id,
+                                      question: q,
+                                      studentAnswer: `${opt.label}: ${opt.text}`,
+                                      correctAnswer: correctOpt ? `${correctOpt.label}: ${correctOpt.text}` : undefined,
+                                      sourceTitle: `${activeGenChapterName} Practice`,
+                                    });
+                                  }
+                                }}
                                 className={`p-3 rounded-[14px] border text-left text-xs flex items-center justify-between gap-2 transition-all ${styleClasses}`}
                               >
                                 <div className="flex items-center gap-2 min-w-0">
