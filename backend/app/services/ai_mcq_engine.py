@@ -251,6 +251,11 @@ def validate_mcq_candidate(
     profile = EXAM_PROFILES.get(exam_id, EXAM_PROFILES["jee-main"])
     allowed_types = profile["supported_mcq_formats"]
     q_type = (cand.get("questionType") or requested_question_type or "SINGLE_CORRECT").upper()
+
+    # Explicitly reject non-MCQ types that must never appear — NUMERICAL / NAT / descriptive
+    if q_type in ("NUMERICAL", "NAT", "DESCRIPTIVE", "FILL_IN_THE_BLANK", "SHORT_ANSWER", "LONG_ANSWER"):
+        return False, None, f"Disallowed non-MCQ format explicitly flagged by LLM: {q_type}"
+
     if q_type not in allowed_types:
         q_type = profile["default_mcq_format"]
     if q_type not in ("SINGLE_CORRECT", "MULTIPLE_CORRECT"):

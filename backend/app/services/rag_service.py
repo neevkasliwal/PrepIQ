@@ -17,7 +17,7 @@ import threading
 import uuid
 from typing import Any, Dict, List, Optional, Tuple
 
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF (use the non-deprecated import alias)
 import numpy as np
 from sqlalchemy.orm import Session
 

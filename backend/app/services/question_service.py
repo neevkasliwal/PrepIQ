@@ -231,7 +231,7 @@ def _persist_generated_mcqs(
                 isCorrect=is_corr,
             )
             option_schemas.append(opt_schema)
-            option_dicts.append(opt_schema.dict())
+            option_dicts.append(opt_schema.model_dump())
 
         # Mirror into unified Question table for CBT Engine, Bookmarks & Weak Areas compatibility
         db.add(Question(

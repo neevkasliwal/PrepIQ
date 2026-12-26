@@ -79,7 +79,7 @@ def create_custom_test(req: TestCreateRequest, db: Session = Depends(get_db)):
         more = db.query(Question).filter(Question.exam_id == req.examId).limit(req.questionCount - len(candidate_questions)).all()
         candidate_questions.extend(more)
 
-    q_dicts = [to_question_schema(q).dict() for q in candidate_questions]
+    q_dicts = [to_question_schema(q).model_dump() for q in candidate_questions]
 
     test_id = f"test-{uuid.uuid4().hex[:8]}"
     now_str = datetime.now(timezone.utc).isoformat()

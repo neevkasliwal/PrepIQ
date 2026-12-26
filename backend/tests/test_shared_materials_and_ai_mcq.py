@@ -12,7 +12,7 @@ Comprehensive End-to-End Test Suite covering Requirements 1–13:
 """
 
 import uuid
-import fitz
+import pymupdf as fitz
 import pytest
 from fastapi.testclient import TestClient
 

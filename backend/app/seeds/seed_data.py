@@ -230,14 +230,21 @@ def run_seeds(db: Session = None):
                 ds.compatible_exam_ids = meta["compatible_exams"]
 
         subjects_data = get_all_subject_rows()
+        # Track which Subject PKs have already been seen/flushed in this call to
+        # avoid a double-INSERT when multiple exam rows share the same subject ID
+        # (e.g. sub-phy is shared between jee-main and jee-adv).
+        seen_subject_ids: set = set()
         for s in subjects_data:
-            existing_s = db.query(Subject).filter(Subject.id == s["id"]).first()
-            if not existing_s:
-                db.add(Subject(**s))
-            else:
-                existing_s.canonical_subject_id = s["canonical_subject_id"]
-                existing_s.name = s["name"]
-
+            if s["id"] not in seen_subject_ids:
+                existing_s = db.query(Subject).filter(Subject.id == s["id"]).first()
+                if not existing_s:
+                    db.add(Subject(**s))
+                    seen_subject_ids.add(s["id"])
+                else:
+                    existing_s.canonical_subject_id = s["canonical_subject_id"]
+                    existing_s.name = s["name"]
+                    seen_subject_ids.add(s["id"])
+            # Always ensure the ExaminationSubjectMapping row for each exam<->subject pair exists.
             map_id = f"map-{s['exam_id']}-{s['canonical_subject_id']}"
             existing_map = db.query(ExaminationSubjectMapping).filter(ExaminationSubjectMapping.id == map_id).first()
             if not existing_map:
