@@ -1,8 +1,8 @@
 # PrepIQ — AI-Powered Competitive Examination Preparation Platform
 
-PrepIQ is a full-stack competitive examination preparation platform built with **Next.js 14** and **FastAPI** for aspirants of **JEE Main**, **JEE Advanced**, **COMEDK UGET**, **MHT-CET PCM**, **GATE CS**, and **NEET UG**.
+PrepIQ is a full-stack competitive examination preparation platform built with **Next.js 14** and **FastAPI** for aspirants of **JEE Main**, **JEE Advanced**, **COMEDK UGET**, **MHT-CET (PCM/PCB)**, **NEET UG**, and **GATE CSE**.
 
-It unifies **JWT-authenticated student accounts**, **chapter-wise Previous Year Questions (PYQs)**, **custom timed Computer-Based Tests (CBTs)**, **PDF study library parsing**, **automated weak-area diagnosis**, **bookmark notebooks**, **KaTeX formula cards**, and a **context-aware AI Mentor** backed by SQLite/SQLAlchemy persistence.
+It combines **centrally shared PDF study materials**, **hybrid semantic RAG retrieval (`BAAI/bge-small-en-v1.5`)**, **open-source generative AI MCQ creation (`Qwen/Qwen2.5-1.5B-Instruct` via PyTorch & Transformers — no Ollama or paid APIs required)**, **material-extracted & adapted MCQs**, **custom timed Computer-Based Tests (CBTs)**, **automated weak-area diagnosis**, **bookmark notebooks**, and an **AI Mentor**.
 
 ---
 
@@ -30,8 +30,9 @@ flowchart LR
 | :--- | :--- |
 | **Frontend** | Next.js `14.2`, React `18.3`, TypeScript `5.6`, Tailwind CSS `3.4`, Zustand `4.5`, Recharts `2.13`, KaTeX `0.16`, Radix UI, Lucide Icons, `canvas-confetti` |
 | **Backend** | FastAPI `>=0.110`, Uvicorn, SQLAlchemy `>=2.0`, Pydantic v2, Alembic |
+| **Generative AI & RAG** | PyTorch (`>=2.4`), Hugging Face Transformers (`Qwen/Qwen2.5-1.5B-Instruct`), Sentence-Transformers (`BAAI/bge-small-en-v1.5`), Accelerate |
 | **Auth & Security** | JWT (`python-jose`, `HS256`), `passlib[bcrypt]`, `HTTPBearer` |
-| **Document & Math Processing** | PyMuPDF (`pymupdf`), SymPy |
+| **PDF, OCR & Math** | PyMuPDF (`pymupdf`), RapidOCR (`rapidocr-onnxruntime`), SymPy |
 | **Database** | SQLite (`prepiq.db` local default via `DATABASE_URL`) |
 | **Testing & Tooling** | `pytest`, `pytest-asyncio`, `httpx`, Next.js TypeScript check & production build |
 

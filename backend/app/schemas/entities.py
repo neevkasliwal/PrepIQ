@@ -161,6 +161,11 @@ class QuestionItemSchema(BaseModel):
     sourceReference: Optional[str] = None
     answerKeyReference: Optional[str] = None
     verificationStatus: str = "VERIFIED"
+    sourceType: Optional[str] = None  # MATERIAL_EXTRACTED | MATERIAL_ADAPTED | AI_GENERATED | OFFICIAL_PYQ
+    canonicalSubjectId: Optional[str] = None
+    chapterName: Optional[str] = None
+    topicName: Optional[str] = None
+    sourceChunkId: Optional[str] = None
     bookmarked: Optional[bool] = False
     isDemonstrationSample: Optional[bool] = False
 
@@ -180,15 +185,29 @@ class ProtectedQuestionSchema(BaseModel):
 class QuestionGenerateRequest(BaseModel):
     examId: str = "jee-main"
     subjectId: str = "sub-phy"
-    chapterId: Optional[str] = "chap-lom"
+    chapterId: Optional[str] = None
     chapterName: Optional[str] = None
     topicId: Optional[str] = None
     topicName: Optional[str] = None
     difficulty: str = "MEDIUM"
+    questionSource: str = "BOTH"  # "MATERIAL_BASED" | "AI_GENERATED" | "BOTH"
+    questionType: str = "SINGLE_CORRECT"  # "SINGLE_CORRECT" | "MULTIPLE_CORRECT"
     count: int = 5
     sourceDocumentId: Optional[str] = None
     parentPyqId: Optional[str] = None
-    generationMode: str = "TOPIC_WISE"
+    generationMode: str = "DOCUMENT_RAG"
+
+class QuestionAttemptSubmitRequest(BaseModel):
+    examId: str
+    selectedOption: Optional[int] = None
+    selectedOptions: Optional[List[int]] = None
+
+class QuestionAttemptResultSchema(BaseModel):
+    questionId: str
+    isCorrect: bool
+    correctOption: Optional[int] = None
+    correctOptions: List[int] = Field(default_factory=list)
+    explanation: List[str] = Field(default_factory=list)
 
 class QuestionVariationRequest(BaseModel):
     count: int = 3
@@ -282,6 +301,22 @@ class ExtractedChapterSchema(BaseModel):
     keyConcepts: List[str]
     estimatedQuestions: int
 
+class ExtractedTopicSchema(BaseModel):
+    id: str
+    chapterId: str
+    name: str
+    pageNumber: int = 1
+
+class DocumentChunkSchema(BaseModel):
+    id: str
+    documentId: str
+    chapterTitle: str = ""
+    topicName: str = ""
+    pageNumber: int = 1
+    chunkIndex: int = 0
+    text: str
+    isMcqBlock: bool = False
+
 class UploadedDocumentSchema(BaseModel):
     id: str
     title: str
@@ -293,7 +328,16 @@ class UploadedDocumentSchema(BaseModel):
     processingProgress: int
     examId: str
     subjectId: str
+    canonicalSubjectId: str = "physics"
+    subjectName: str = "Physics"
+    compatibleExamIds: List[str] = Field(default_factory=list)
+    sha256Hash: Optional[str] = None
+    pageCount: int = 0
+    ocrUsed: bool = False
+    errorMessage: Optional[str] = None
+    chunkCount: int = 0
     extractedChapters: List[ExtractedChapterSchema]
+    extractedTopics: List[ExtractedTopicSchema] = Field(default_factory=list)
     sourceNotes: Optional[str] = None
     isDemoSample: Optional[bool] = False
 

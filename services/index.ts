@@ -180,6 +180,24 @@ export const questionService = {
       }
     });
   },
+  getQuestions: async (filters?: {
+    examId?: string;
+    subjectId?: string;
+    chapterId?: string;
+    source?: "pyq" | "ai";
+    sourceType?: string;
+    documentId?: string;
+  }): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams();
+    if (filters?.examId && filters.examId !== "ALL") params.append("examId", filters.examId);
+    if (filters?.subjectId && filters.subjectId !== "ALL") params.append("subjectId", filters.subjectId);
+    if (filters?.chapterId && filters.chapterId !== "ALL") params.append("chapterId", filters.chapterId);
+    if (filters?.source) params.append("source", filters.source);
+    if (filters?.sourceType && filters.sourceType !== "ALL") params.append("sourceType", filters.sourceType);
+    if (filters?.documentId) params.append("documentId", filters.documentId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<QuestionItem[]>(`/questions${query}`);
+  },
   generateQuestions: async (config: {
     examId: ExamId;
     subjectId: string;
@@ -191,39 +209,53 @@ export const questionService = {
     parentPyqId?: string;
     count: number;
     difficulty: string;
+    questionSource?: "MATERIAL_BASED" | "AI_GENERATED" | "BOTH";
+    questionType?: "SINGLE_CORRECT" | "MULTIPLE_CORRECT";
     generationMode?: string;
   }): Promise<QuestionItem[]> => {
     return apiFetch<QuestionItem[]>("/questions/generate", {
       method: "POST",
       body: config,
-      mockFallback: () => {
-        if (config.parentPyqId) {
-          const variation = MOCK_GENERATED_QUESTIONS.filter((q) => q.parentPyqId === config.parentPyqId);
-          return variation.length > 0 ? variation : [MOCK_GENERATED_QUESTIONS[0]];
-        }
-        if (config.sourceDocumentId) {
-          const docQuestions = MOCK_GENERATED_QUESTIONS.filter((q) => q.sourceDocumentId === config.sourceDocumentId);
-          return docQuestions.length > 0 ? docQuestions : [MOCK_GENERATED_QUESTIONS[2]];
-        }
-        return MOCK_GENERATED_QUESTIONS.slice(0, config.count || 3);
-      }
     });
   },
   generateVariations: async (questionId: string, count: number = 3): Promise<QuestionItem[]> => {
     return apiFetch<QuestionItem[]>(`/questions/${questionId}/variations`, {
       method: "POST",
       body: { count, variationType: "NUMERICAL_PARAMETER_MUTATION" },
-      mockFallback: () => MOCK_GENERATED_QUESTIONS.filter((q) => q.parentPyqId === questionId)
     });
-  }
+  },
+  submitAttempt: async (
+    questionId: string,
+    payload: { examId: ExamId; selectedOption?: number; selectedOptions?: number[] }
+  ): Promise<{
+    questionId: string;
+    isCorrect: boolean;
+    correctOption?: number;
+    correctOptions: number[];
+    explanation: string[];
+  }> => {
+    return apiFetch(`/questions/${questionId}/attempt`, {
+      method: "POST",
+      body: payload,
+    });
+  },
 };
 
-// 5. Document Service
+// 5. Document Service (Central Shared Backend Document Library)
 export const documentService = {
-  getAll: async (): Promise<UploadedDocument[]> => {
-    return apiFetch<UploadedDocument[]>("/documents", {
-      mockFallback: () => MOCK_DOCUMENTS
-    });
+  getAll: async (examId?: ExamId | string, subjectId?: string): Promise<UploadedDocument[]> => {
+    const params = new URLSearchParams();
+    if (examId && examId !== "ALL") params.append("examId", examId as string);
+    if (subjectId && subjectId !== "ALL") params.append("subjectId", subjectId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<UploadedDocument[]>(`/documents${query}`);
+  },
+  getById: async (id: string): Promise<UploadedDocument> => {
+    return apiFetch<UploadedDocument>(`/documents/${id}`);
+  },
+  searchChunks: async (docId: string, query: string, limit: number = 8): Promise<any[]> => {
+    const params = new URLSearchParams({ q: query, limit: String(limit) });
+    return apiFetch<any[]>(`/documents/${docId}/chunks?${params.toString()}`);
   },
   upload: async (file: File, examId: ExamId, subjectId: string): Promise<UploadedDocument> => {
     const formData = new FormData();
@@ -234,35 +266,11 @@ export const documentService = {
     return apiFetch<UploadedDocument>("/documents/upload", {
       method: "POST",
       body: formData,
-      mockFallback: () => ({
-        id: `doc-${Date.now()}`,
-        title: file.name.replace(/\.[^/.]+$/, ""),
-        fileName: file.name,
-        fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        fileSizeBytes: file.size,
-        uploadedAt: new Date().toISOString(),
-        status: "COMPLETED",
-        processingProgress: 100,
-        examId,
-        subjectId,
-        extractedChapters: [
-          {
-            id: "chap-lom",
-            name: "Newton's Laws of Motion & Friction",
-            topicCount: 4,
-            keyConcepts: ["Constraint Relations", "Limiting Friction"],
-            estimatedQuestions: 25
-          }
-        ],
-        sourceNotes: "Uploaded student resource",
-        isDemoSample: false
-      })
     });
   },
   delete: async (id: string): Promise<void> => {
     return apiFetch<void>(`/documents/${id}`, {
       method: "DELETE",
-      mockFallback: () => {}
     });
   }
 };

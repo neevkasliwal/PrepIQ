@@ -11,7 +11,6 @@ import { OFFICIAL_PYQ_PAPERS, OfficialPYQPaper } from "@/mocks/previousYearPaper
 import { Test, QuestionItem, ExamId } from "@/types";
 import { testService, questionService } from "@/services";
 import { getExamMarking } from "@/utils/scoringEngine";
-import { synthesizeChapterQuestions } from "@/utils/chapterQuestionSynthesizer";
 import {
   FileText,
   Clock,
@@ -215,39 +214,21 @@ export default function TestsPage() {
 
         for (const chapId of activeChapterIds) {
           const chapObj = CHAPTERS.find((c) => c.id === chapId);
-          try {
-            const generated = await questionService.generateQuestions({
-              examId: effectiveExam as ExamId,
-              subjectId: selectedSubjectId,
-              chapterId: chapId,
-              chapterName: chapObj?.name,
-              topicId: selectedTopic?.id,
-              topicName: selectedTopic?.name,
-              count: selectedTopic ? targetQuestionCount : perChapterBase,
-              difficulty: "MEDIUM",
-              generationMode: "SIMILAR_PYQ",
-            });
-            if (Array.isArray(generated)) {
-              generatedBatches.push(...generated);
-            }
-          } catch {
-            const fallback = synthesizeChapterQuestions(
-              chapId,
-              chapObj?.name || "Target Chapter",
-              selectedSubjectId,
-              effectiveExam as ExamId,
-              selectedTopic ? targetQuestionCount : perChapterBase,
-              "MEDIUM",
-              pyqs,
-              generatedQuestions
-            ).map((q) => ({
-              ...q,
-              topicId: selectedTopic?.id || q.topicId,
-              sourceReference: selectedTopic?.name || q.sourceReference,
-              source: "ai" as const,
-            }));
-            fallback.forEach((q) => addGeneratedQuestion(q));
-            generatedBatches.push(...fallback);
+          const generated = await questionService.generateQuestions({
+            examId: effectiveExam as ExamId,
+            subjectId: selectedSubjectId,
+            chapterId: chapId,
+            chapterName: chapObj?.name,
+            topicId: selectedTopic?.id,
+            topicName: selectedTopic?.name,
+            count: selectedTopic ? targetQuestionCount : perChapterBase,
+            difficulty: "MEDIUM",
+            questionSource: "BOTH",
+            generationMode: "SIMILAR_PYQ",
+          });
+          if (Array.isArray(generated)) {
+            generated.forEach((g) => addGeneratedQuestion(g));
+            generatedBatches.push(...generated);
           }
         }
 
@@ -257,27 +238,10 @@ export default function TestsPage() {
           : deduplicateByStatement([...pool, ...generatedBatches]);
       }
 
-      // 3. Ensure exact target question count based on selected duration
-      let finalQuestions = pool.slice(0, targetQuestionCount);
-      if (finalQuestions.length < targetQuestionCount) {
-        const chapId = activeChapterIds[0] || "chap-lom";
-        const chapObj = CHAPTERS.find((c) => c.id === chapId);
-        const extra = synthesizeChapterQuestions(
-          chapId,
-          chapObj?.name || "Target Chapter",
-          selectedSubjectId,
-          selectedExamId,
-          targetQuestionCount - finalQuestions.length,
-          "MEDIUM",
-          pyqs,
-          generatedQuestions
-        ).map((q) => ({
-          ...q,
-          topicId: selectedTopic?.id || q.topicId,
-          sourceReference: selectedTopic?.name || q.sourceReference,
-          source: "ai" as const,
-        }));
-        finalQuestions = deduplicateByStatement([...finalQuestions, ...extra]).slice(0, targetQuestionCount);
+      const finalQuestions = pool.slice(0, targetQuestionCount);
+      if (finalQuestions.length === 0) {
+        alert("Unable to assemble questions for this configuration. Please verify a processed PDF or PYQ chapter is available.");
+        return;
       }
 
       const newTestId = `test-custom-${Date.now()}`;

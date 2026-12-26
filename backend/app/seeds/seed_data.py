@@ -4,19 +4,49 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from datetime import datetime, timezone
 from backend.app.core.database import SessionLocal, engine, Base
+from backend.app.core.exam_profiles import (
+    CANONICAL_SUBJECTS,
+    EXAM_PROFILES,
+    detect_canonical_subject_from_text,
+    get_all_subject_rows,
+    get_compatible_exams,
+    resolve_canonical_subject,
+)
 from backend.app.core.security import get_password_hash
 from backend.app.models.entities import (
     User, Exam, Subject, Chapter, Topic, Question, Test, TestAttempt,
-    FormulaCard, Notebook, Bookmark, ExamReference, Document
+    FormulaCard, Notebook, Bookmark, ExamReference, Document,
+    DocumentSubject, ExaminationSubjectMapping,
 )
 
 def _migrate_questions_table():
     with engine.begin() as conn:
-        cols = {row[1] for row in conn.execute(text("PRAGMA table_info(questions)")).fetchall()}
-        if "source" not in cols:
+        q_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(questions)")).fetchall()}
+        if "source" not in q_cols:
             conn.execute(text("ALTER TABLE questions ADD COLUMN source VARCHAR(16) DEFAULT 'pyq'"))
-        if "source_url" not in cols:
+        if "source_url" not in q_cols:
             conn.execute(text("ALTER TABLE questions ADD COLUMN source_url VARCHAR(512)"))
+
+        s_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(subjects)")).fetchall()}
+        if s_cols and "canonical_subject_id" not in s_cols:
+            conn.execute(text("ALTER TABLE subjects ADD COLUMN canonical_subject_id VARCHAR(64)"))
+
+        d_cols = {row[1] for row in conn.execute(text("PRAGMA table_info(documents)")).fetchall()}
+        if d_cols:
+            if "sha256_hash" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN sha256_hash VARCHAR(128)"))
+            if "canonical_subject_id" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN canonical_subject_id VARCHAR(64) DEFAULT 'physics'"))
+            if "compatible_exam_ids" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN compatible_exam_ids JSON"))
+            if "extracted_topics" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN extracted_topics JSON"))
+            if "page_count" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN page_count INTEGER DEFAULT 0"))
+            if "ocr_used" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN ocr_used BOOLEAN DEFAULT 0"))
+            if "error_message" not in d_cols:
+                conn.execute(text("ALTER TABLE documents ADD COLUMN error_message TEXT"))
 
 def run_seeds(db: Session = None):
     close_after = False
@@ -185,21 +215,60 @@ def run_seeds(db: Session = None):
             if not db.query(Exam).filter(Exam.id == e["id"]).first():
                 db.add(Exam(**e))
 
-        # 3. Subjects
-        subjects_data = [
-            {"id": "sub-phy", "exam_id": "jee-main", "name": "Physics", "slug": "physics", "color": "#3b82f6", "icon_name": "Atom"},
-            {"id": "sub-chem", "exam_id": "jee-main", "name": "Chemistry", "slug": "chemistry", "color": "#10b981", "icon_name": "FlaskConical"},
-            {"id": "sub-math", "exam_id": "jee-main", "name": "Mathematics", "slug": "mathematics", "color": "#f59e0b", "icon_name": "Binary"},
-            {"id": "sub-bio", "exam_id": "neet", "name": "Biology & Zoology", "slug": "biology", "color": "#ec4899", "icon_name": "Dna"},
-            {"id": "sub-gate-ga", "exam_id": "gate", "name": "General Aptitude", "slug": "general-aptitude", "color": "#8b5cf6", "icon_name": "Brain"},
-            {"id": "sub-gate-ds", "exam_id": "gate", "name": "Data Structures & Algorithms", "slug": "dsa", "color": "#06b6d4", "icon_name": "Network"},
-            {"id": "sub-gate-os", "exam_id": "gate", "name": "Operating Systems", "slug": "os", "color": "#ec4899", "icon_name": "Cpu"},
-        ]
-        for s in subjects_data:
-            if not db.query(Subject).filter(Subject.id == s["id"]).first():
-                db.add(Subject(**s))
+        # 3. Canonical DocumentSubjects, ExaminationSubjectMappings & Subjects
+        for canon_id, meta in CANONICAL_SUBJECTS.items():
+            ds = db.query(DocumentSubject).filter(DocumentSubject.id == canon_id).first()
+            if not ds:
+                db.add(DocumentSubject(
+                    id=canon_id,
+                    name=meta["name"],
+                    slug=meta["slug"],
+                    compatible_exam_ids=meta["compatible_exams"],
+                ))
+            else:
+                ds.name = meta["name"]
+                ds.compatible_exam_ids = meta["compatible_exams"]
 
-        # 4. Chapters
+        subjects_data = get_all_subject_rows()
+        for s in subjects_data:
+            existing_s = db.query(Subject).filter(Subject.id == s["id"]).first()
+            if not existing_s:
+                db.add(Subject(**s))
+            else:
+                existing_s.canonical_subject_id = s["canonical_subject_id"]
+                existing_s.name = s["name"]
+
+            map_id = f"map-{s['exam_id']}-{s['canonical_subject_id']}"
+            existing_map = db.query(ExaminationSubjectMapping).filter(ExaminationSubjectMapping.id == map_id).first()
+            if not existing_map:
+                db.add(ExaminationSubjectMapping(
+                    id=map_id,
+                    exam_id=s["exam_id"],
+                    subject_id=s["id"],
+                    canonical_subject_id=s["canonical_subject_id"],
+                    is_supported=True,
+                ))
+
+        # Backfill canonical subject & cross-exam compatibility on existing uploaded documents
+        for existing_doc in db.query(Document).all():
+            if not existing_doc.canonical_subject_id or not existing_doc.compatible_exam_ids:
+                canon = detect_canonical_subject_from_text(
+                    filename=existing_doc.file_name or "",
+                    requested_subject=existing_doc.subject_id,
+                    exam_id=existing_doc.exam_id,
+                )
+                existing_doc.canonical_subject_id = canon
+                existing_doc.compatible_exam_ids = get_compatible_exams(canon)
+
+        # Clean up legacy duplicate NEET bio / generic GATE CS rows
+        if db.query(Subject).filter(Subject.id == "sub-bio").first():
+            db.query(Chapter).filter(Chapter.subject_id == "sub-bio").update({"subject_id": "sub-neet-bio"})
+            db.query(Subject).filter(Subject.id == "sub-bio").delete()
+        if db.query(Subject).filter(Subject.id == "sub-gate-cs").first():
+            db.query(Chapter).filter(Chapter.subject_id == "sub-gate-cs").update({"subject_id": "sub-gate-ds"})
+            db.query(Subject).filter(Subject.id == "sub-gate-cs").delete()
+
+        # 4. Chapters (JEE/COMEDK/MHT-CET/NEET + all 12 GATE CSE subjects)
         chapters_data = [
             {"id": "chap-lom", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Laws of Motion & Friction", "order": 1, "total_pyqs": 42, "average_weightage_percent": 4.8},
             {"id": "chap-wep", "subject_id": "sub-phy", "exam_id": "jee-main", "name": "Work, Energy & Power", "order": 2, "total_pyqs": 36, "average_weightage_percent": 4.2},
@@ -221,10 +290,22 @@ def run_seeds(db: Session = None):
             {"id": "chap-vec3d", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Vectors & 3-Dimensional Geometry", "order": 4, "total_pyqs": 70, "average_weightage_percent": 8.4},
             {"id": "chap-conics", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Coordinate Geometry (Circles & Conics)", "order": 5, "total_pyqs": 60, "average_weightage_percent": 7.2},
             {"id": "chap-prob", "subject_id": "sub-math", "exam_id": "jee-main", "name": "Probability & Permutations", "order": 6, "total_pyqs": 48, "average_weightage_percent": 5.6},
-            {"id": "chap-gate-ga", "subject_id": "sub-gate-ga", "exam_id": "gate", "name": "Verbal & Quantitative Aptitude", "order": 1, "total_pyqs": 40, "average_weightage_percent": 15.0},
-            {"id": "chap-gate-trees", "subject_id": "sub-gate-ds", "exam_id": "gate", "name": "Trees & Binary Search Trees", "order": 1, "total_pyqs": 32, "average_weightage_percent": 4.5},
-            {"id": "chap-gate-graphs", "subject_id": "sub-gate-ds", "exam_id": "gate", "name": "Graph Traversals & Shortest Paths", "order": 2, "total_pyqs": 28, "average_weightage_percent": 4.2},
-            {"id": "chap-gate-sync", "subject_id": "sub-gate-os", "exam_id": "gate", "name": "Process Synchronization & Semaphores", "order": 1, "total_pyqs": 26, "average_weightage_percent": 3.8},
+            {"id": "chap-bio-cell", "subject_id": "sub-neet-bio", "exam_id": "neet", "name": "Cell: The Unit of Life & Biomolecules", "order": 1, "total_pyqs": 44, "average_weightage_percent": 8.0},
+            {"id": "chap-bio-genetics", "subject_id": "sub-neet-bio", "exam_id": "neet", "name": "Principles of Inheritance & Molecular Basis", "order": 2, "total_pyqs": 62, "average_weightage_percent": 11.5},
+            {"id": "chap-bio-physio", "subject_id": "sub-neet-bio", "exam_id": "neet", "name": "Human Physiology & Neural Control", "order": 3, "total_pyqs": 58, "average_weightage_percent": 10.2},
+            {"id": "chap-bio-biotech", "subject_id": "sub-neet-bio", "exam_id": "neet", "name": "Biotechnology & Ecology", "order": 4, "total_pyqs": 48, "average_weightage_percent": 8.5},
+            {"id": "chap-gate-em", "subject_id": "sub-gate-em", "exam_id": "gate", "name": "Linear Algebra, Calculus & Probability", "order": 1, "total_pyqs": 36, "average_weightage_percent": 8.0},
+            {"id": "chap-gate-dm", "subject_id": "sub-gate-dm", "exam_id": "gate", "name": "Propositional Logic, Sets, Combinatorics & Graphs", "order": 1, "total_pyqs": 42, "average_weightage_percent": 9.0},
+            {"id": "chap-gate-dl", "subject_id": "sub-gate-dl", "exam_id": "gate", "name": "Boolean Algebra, Combinational & Sequential Circuits", "order": 1, "total_pyqs": 30, "average_weightage_percent": 5.5},
+            {"id": "chap-gate-coa", "subject_id": "sub-gate-coa", "exam_id": "gate", "name": "Pipelining, Cache Memory & Instruction Set Architecture", "order": 1, "total_pyqs": 34, "average_weightage_percent": 7.5},
+            {"id": "chap-gate-ga", "subject_id": "sub-gate-ga", "exam_id": "gate", "name": "Verbal, Quantitative & Analytical Aptitude", "order": 1, "total_pyqs": 40, "average_weightage_percent": 15.0},
+            {"id": "chap-gate-trees", "subject_id": "sub-gate-ds", "exam_id": "gate", "name": "C Programming, Pointers, Trees & Hashing", "order": 1, "total_pyqs": 32, "average_weightage_percent": 6.5},
+            {"id": "chap-gate-graphs", "subject_id": "sub-gate-algo", "exam_id": "gate", "name": "Divide & Conquer, Greedy, Dynamic Programming & Graphs", "order": 1, "total_pyqs": 38, "average_weightage_percent": 8.0},
+            {"id": "chap-gate-toc", "subject_id": "sub-gate-toc", "exam_id": "gate", "name": "Finite Automata, Context-Free Grammars & Decidability", "order": 1, "total_pyqs": 34, "average_weightage_percent": 7.0},
+            {"id": "chap-gate-cd", "subject_id": "sub-gate-cd", "exam_id": "gate", "name": "Lexical Analysis, Parsing (LL/LR) & Intermediate Code", "order": 1, "total_pyqs": 24, "average_weightage_percent": 4.5},
+            {"id": "chap-gate-sync", "subject_id": "sub-gate-os", "exam_id": "gate", "name": "Scheduling, Synchronization, Deadlocks & Virtual Memory", "order": 1, "total_pyqs": 36, "average_weightage_percent": 8.0},
+            {"id": "chap-gate-dbms", "subject_id": "sub-gate-dbms", "exam_id": "gate", "name": "Relational Algebra, SQL, Normalization & Transactions", "order": 1, "total_pyqs": 34, "average_weightage_percent": 7.5},
+            {"id": "chap-gate-cn", "subject_id": "sub-gate-cn", "exam_id": "gate", "name": "OSI/TCP-IP Layers, IP Subnetting, Routing & Congestion Control", "order": 1, "total_pyqs": 35, "average_weightage_percent": 8.0},
         ]
         for c in chapters_data:
             existing_ch = db.query(Chapter).filter(Chapter.id == c["id"]).first()

@@ -119,6 +119,11 @@ export interface QuestionItem {
   sourceReference?: string;
   answerKeyReference?: string;
   verificationStatus: VerificationStatus;
+  sourceType?: "MATERIAL_EXTRACTED" | "MATERIAL_ADAPTED" | "AI_GENERATED" | "OFFICIAL_PYQ" | string;
+  canonicalSubjectId?: string;
+  chapterName?: string;
+  topicName?: string;
+  sourceChunkId?: string;
   bookmarked?: boolean;
   isDemonstrationSample?: boolean;
 }
@@ -188,7 +193,7 @@ export interface TestAttempt {
   >;
 }
 
-export type DocumentProcessingStatus = "UPLOADED" | "PROCESSING" | "COMPLETED" | "FAILED";
+export type DocumentProcessingStatus = "UPLOADING" | "UPLOADED" | "PROCESSING" | "COMPLETED" | "FAILED";
 
 export interface ExtractedChapter {
   id: string;
@@ -196,6 +201,24 @@ export interface ExtractedChapter {
   topicCount: number;
   keyConcepts: string[];
   estimatedQuestions: number;
+}
+
+export interface ExtractedTopic {
+  id: string;
+  chapterId: string;
+  name: string;
+  pageNumber: number;
+}
+
+export interface DocumentChunkItem {
+  id: string;
+  documentId: string;
+  chapterTitle: string;
+  topicName: string;
+  pageNumber: number;
+  chunkIndex: number;
+  text: string;
+  isMcqBlock: boolean;
 }
 
 export interface UploadedDocument {
@@ -209,7 +232,16 @@ export interface UploadedDocument {
   processingProgress: number;
   examId: ExamId;
   subjectId: string;
+  canonicalSubjectId?: string;
+  subjectName?: string;
+  compatibleExamIds?: ExamId[];
+  sha256Hash?: string;
+  pageCount?: number;
+  ocrUsed?: boolean;
+  errorMessage?: string;
+  chunkCount?: number;
   extractedChapters: ExtractedChapter[];
+  extractedTopics?: ExtractedTopic[];
   sourceNotes?: string;
   isDemoSample?: boolean;
 }

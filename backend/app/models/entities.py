@@ -63,12 +63,32 @@ class Subject(Base):
 
     id = Column(String(64), primary_key=True)  # e.g. "sub-phy"
     exam_id = Column(String(64), ForeignKey("exams.id"), nullable=False)
+    canonical_subject_id = Column(String(64), nullable=True, index=True)
     name = Column(String(255), nullable=False)
     slug = Column(String(64), nullable=False)
     color = Column(String(32), default="#3b82f6")
     icon_name = Column(String(64), default="BookOpen")
 
     chapters = relationship("Chapter", back_populates="subject", cascade="all, delete-orphan")
+
+
+class DocumentSubject(Base):
+    __tablename__ = "document_subjects"
+
+    id = Column(String(64), primary_key=True)  # e.g. "physics", "chemistry", "mathematics", "biology", "gate-algorithms"
+    name = Column(String(255), nullable=False)
+    slug = Column(String(64), nullable=False)
+    compatible_exam_ids = Column(JSON, default=list)
+
+
+class ExaminationSubjectMapping(Base):
+    __tablename__ = "examination_subject_mappings"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    exam_id = Column(String(64), ForeignKey("exams.id"), nullable=False, index=True)
+    subject_id = Column(String(64), nullable=False, index=True)
+    canonical_subject_id = Column(String(64), ForeignKey("document_subjects.id"), nullable=False, index=True)
+    is_supported = Column(Boolean, default=True)
 
 
 class Chapter(Base):
@@ -137,22 +157,143 @@ class Document(Base):
     __tablename__ = "documents"
 
     id = Column(String(64), primary_key=True, default=generate_uuid)
-    user_id = Column(String(64), ForeignKey("users.id"), nullable=True)
+    user_id = Column(String(64), ForeignKey("users.id"), nullable=True, index=True)
     title = Column(String(255), nullable=False)
     file_name = Column(String(255), nullable=False)
     file_path = Column(String(512), nullable=True)
+    sha256_hash = Column(String(128), nullable=True, index=True)
     file_size = Column(String(64), default="0 MB")
     file_size_bytes = Column(Integer, default=0)
-    uploaded_at = Column(String(64), default=lambda: datetime.now(timezone.utc).isoformat())
-    status = Column(String(32), default="COMPLETED")  # UPLOADED, PROCESSING, COMPLETED, FAILED
+    uploaded_at = Column(String(64), default=lambda: local_now().isoformat())
+    status = Column(String(32), default="COMPLETED")  # UPLOADING, PROCESSING, COMPLETED, FAILED
     processing_progress = Column(Integer, default=100)
-    exam_id = Column(String(64), default="jee-main")
+    exam_id = Column(String(64), default="jee-main")  # Exam active during initial upload
     subject_id = Column(String(64), default="sub-phy")
+    canonical_subject_id = Column(String(64), default="physics", index=True)
+    compatible_exam_ids = Column(JSON, default=list)
     extracted_chapters = Column(JSON, default=list)
+    extracted_topics = Column(JSON, default=list)
+    page_count = Column(Integer, default=0)
+    ocr_used = Column(Boolean, default=False)
+    error_message = Column(Text, nullable=True)
     source_notes = Column(Text, nullable=True)
     is_demo_sample = Column(Boolean, default=False)
 
     user = relationship("User", back_populates="documents")
+    chapter_rows = relationship("DocumentChapter", back_populates="document", cascade="all, delete-orphan")
+    topic_rows = relationship("DocumentTopic", back_populates="document", cascade="all, delete-orphan")
+    chunks = relationship("DocumentChunk", back_populates="document", cascade="all, delete-orphan")
+
+
+UploadedDocument = Document
+
+
+class DocumentChapter(Base):
+    __tablename__ = "document_chapters"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    document_id = Column(String(64), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    order_index = Column(Integer, default=1)
+    title = Column(String(255), nullable=False)
+    topic_count = Column(Integer, default=0)
+    key_concepts = Column(JSON, default=list)
+    page_start = Column(Integer, default=1)
+    page_end = Column(Integer, default=1)
+    estimated_questions = Column(Integer, default=10)
+
+    document = relationship("Document", back_populates="chapter_rows")
+    topics = relationship("DocumentTopic", back_populates="chapter", cascade="all, delete-orphan")
+
+
+class DocumentTopic(Base):
+    __tablename__ = "document_topics"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    document_id = Column(String(64), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    chapter_id = Column(String(64), ForeignKey("document_chapters.id", ondelete="CASCADE"), nullable=False, index=True)
+    name = Column(String(255), nullable=False)
+    page_number = Column(Integer, default=1)
+
+    document = relationship("Document", back_populates="topic_rows")
+    chapter = relationship("DocumentChapter", back_populates="topics")
+
+
+class DocumentChunk(Base):
+    __tablename__ = "document_chunks"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    document_id = Column(String(64), ForeignKey("documents.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id = Column(String(64), nullable=True, index=True)
+    canonical_subject_id = Column(String(64), nullable=False, index=True)
+    chapter_id = Column(String(64), nullable=True, index=True)
+    chapter_title = Column(String(255), default="")
+    topic_id = Column(String(64), nullable=True, index=True)
+    topic_name = Column(String(255), default="")
+    page_number = Column(Integer, default=1)
+    chunk_index = Column(Integer, default=0)
+    text = Column(Text, nullable=False)
+    is_mcq_block = Column(Boolean, default=False)
+    embedding = Column(JSON, nullable=True)  # 384-dim dense vector from BAAI/bge-small-en-v1.5
+
+    document = relationship("Document", back_populates="chunks")
+
+
+class GeneratedQuestion(Base):
+    __tablename__ = "generated_questions"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    user_id = Column(String(64), ForeignKey("users.id"), nullable=True, index=True)
+    exam_id = Column(String(64), nullable=False, index=True)
+    subject_id = Column(String(64), nullable=False, index=True)
+    canonical_subject_id = Column(String(64), nullable=False, index=True)
+    document_id = Column(String(64), ForeignKey("documents.id", ondelete="SET NULL"), nullable=True, index=True)
+    chapter_id = Column(String(64), nullable=True)
+    chapter_name = Column(String(255), default="")
+    topic_id = Column(String(64), nullable=True)
+    topic_name = Column(String(255), default="")
+    question_type = Column(String(32), default="SINGLE_CORRECT")  # SINGLE_CORRECT | MULTIPLE_CORRECT
+    difficulty = Column(String(32), default="MEDIUM")
+    statement = Column(Text, nullable=False)
+    correct_option = Column(Integer, nullable=True)
+    correct_options = Column(JSON, default=list)
+    explanation = Column(JSON, default=list)
+    source_type = Column(String(32), nullable=False)  # MATERIAL_EXTRACTED | MATERIAL_ADAPTED | AI_GENERATED
+    source_reference = Column(String(255), default="")
+    source_page = Column(Integer, nullable=True)
+    source_chunk_id = Column(String(64), nullable=True)
+    validation_status = Column(String(32), default="VERIFIED")
+    created_at = Column(DateTime, default=local_now)
+
+    options_rel = relationship("QuestionOption", back_populates="question", cascade="all, delete-orphan")
+    attempts_rel = relationship("QuestionAttempt", back_populates="question", cascade="all, delete-orphan")
+
+
+class QuestionOption(Base):
+    __tablename__ = "question_options"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    question_id = Column(String(64), ForeignKey("generated_questions.id", ondelete="CASCADE"), nullable=False, index=True)
+    option_index = Column(Integer, nullable=False)
+    label = Column(String(8), nullable=False)
+    text = Column(Text, nullable=False)
+    is_correct = Column(Boolean, default=False)
+
+    question = relationship("GeneratedQuestion", back_populates="options_rel")
+
+
+class QuestionAttempt(Base):
+    __tablename__ = "question_attempts"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    user_id = Column(String(64), ForeignKey("users.id"), nullable=True, index=True)
+    question_id = Column(String(64), ForeignKey("generated_questions.id", ondelete="CASCADE"), nullable=False, index=True)
+    exam_id = Column(String(64), nullable=False)
+    selected_option = Column(Integer, nullable=True)
+    selected_options = Column(JSON, default=list)
+    is_correct = Column(Boolean, default=False)
+    attempted_at = Column(DateTime, default=local_now)
+
+    question = relationship("GeneratedQuestion", back_populates="attempts_rel")
 
 
 class Test(Base):

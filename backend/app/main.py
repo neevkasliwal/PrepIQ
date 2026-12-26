@@ -33,6 +33,10 @@ async def lifespan(app: FastAPI):
     # Startup: Ensure database tables are created and seeded
     Base.metadata.create_all(bind=engine)
     run_seeds()
+    print("\n  ✓ PrepIQ Backend Ready:", flush=True)
+    print("    - API:           http://localhost:8000", flush=True)
+    print("    - Swagger Docs:  http://localhost:8000/docs", flush=True)
+    print("    - Auth Activity: http://localhost:8000/api/auth/activity\n", flush=True)
     yield
     # Shutdown
 
