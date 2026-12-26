@@ -425,17 +425,16 @@ def _synthesize_batch_with_llm(
     )
 
     validated_results: List[Dict[str, Any]] = []
-    max_rounds = min(5, needed * 2 + 1)  # enough retries without spinning forever
+    # Keep retrying until we have exactly `needed` validated questions.
+    # Cap at 3× needed rounds so a pathologically bad PDF doesn't spin forever.
+    max_rounds = needed * 3
 
     for round_idx in range(max_rounds):
         remaining = needed - len(validated_results)
         if remaining <= 0:
             break
 
-        # Ask for exactly 1 MCQ per LLM call.
-        # Generating a single question at a time is faster end-to-end than
-        # asking for 3 at once: fewer tokens to generate, no wasted work when
-        # 2 of 3 are rejected, and each validated question is returned immediately.
+        # One MCQ per LLM call — fastest path to the target count.
         batch_ask = 1
         avoid_hint = ""
         if existing_norms:
@@ -596,7 +595,10 @@ def generate_mcqs_from_document_rag(
             results.extend(adapted)
 
     if q_src in ("AI_GENERATED", "BOTH"):
-        ai_target = count if q_src == "AI_GENERATED" else max(1, count - len(results))
+        # For BOTH mode: fill all the way to `count` regardless of how many
+        # material-based questions were produced (handles cases where extraction
+        # yields fewer than count // 2).
+        ai_target = count if q_src == "AI_GENERATED" else max(0, count - len(results))
         if ai_target > 0:
             ai_items = _synthesize_batch_with_llm(
                 exam_id=exam_id,

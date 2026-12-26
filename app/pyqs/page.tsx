@@ -440,7 +440,13 @@ function MergedPYQStudioContent() {
 
       const generated = Array.isArray(freshList) ? freshList : [];
       generated.forEach((q) => addGeneratedQuestion(q));
-      setChapterQuestions((prev) => deduplicateQuestions([...generated, ...prev]));
+      // Replace the displayed list with exactly this fresh batch so the count
+      // always matches what was requested. Reset any previous answers too.
+      setChapterQuestions(deduplicateQuestions(generated));
+      setGenUserAnswers({});
+      setGenMultiAnswers({});
+      setGenMultiSubmitted({});
+      setGenNumericalInputs({});
 
       questionService
         .getQuestions({ examId: selectedExamId })
@@ -464,10 +470,7 @@ function MergedPYQStudioContent() {
     runGeneration();
   };
 
-  const displayedChapterQuestions = useMemo(
-    () => chapterQuestions.slice(0, questionCount),
-    [chapterQuestions, questionCount]
-  );
+  const displayedChapterQuestions = chapterQuestions;
 
   const practiceStats = useMemo(() => {
     let attempted = 0;
