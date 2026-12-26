@@ -45,6 +45,7 @@ from backend.app.services.rag_service import (
     compute_sha256_bytes,
     extract_and_structure_pdf,
     retrieve_relevant_chunks,
+    invalidate_chunk_cache,
 )
 
 logger = logging.getLogger(__name__)
@@ -377,6 +378,7 @@ def delete_document(db: Session, doc_id: str, user_id: str) -> bool:
             os.remove(doc.file_path)
         except OSError:
             pass
+    invalidate_chunk_cache(doc_id)
     db.delete(doc)
     db.commit()
     return True

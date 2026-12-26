@@ -32,6 +32,47 @@ _embedder_instance = None
 _ocr_lock = threading.Lock()
 _ocr_instance = None
 
+# ---------------------------------------------------------------------------
+# Per-document chunk matrix cache
+# Stores pre-stacked numpy embedding matrix for a document so RAG retrieval
+# avoids reloading 400-800 JSON columns from SQLite on every request.
+# Invalidated when a document is re-processed (upload replaces the doc row).
+# ---------------------------------------------------------------------------
+_chunk_matrix_cache: dict = {}  # doc_id -> {"chunk_ids": [...], "matrix": np.ndarray}
+_chunk_matrix_lock = threading.Lock()
+
+
+def _get_chunk_matrix(chunks: List[DocumentChunk]):
+    """
+    Return (chunk_ids, matrix) for a list of chunks, using a process-level
+    cache so the numpy stack is only built once per document per process lifetime.
+    """
+    if not chunks:
+        return [], None
+    doc_id = chunks[0].document_id
+    with _chunk_matrix_lock:
+        cached = _chunk_matrix_cache.get(doc_id)
+        if cached is not None and len(cached["chunk_ids"]) == len(chunks):
+            return cached["chunk_ids"], cached["matrix"]
+        # Build matrix from stored JSON embeddings
+        ids = []
+        rows = []
+        for ch in chunks:
+            if ch.embedding:
+                ids.append(ch.id)
+                rows.append(np.array(ch.embedding, dtype=np.float32))
+        if not rows:
+            return [], None
+        matrix = np.vstack(rows)  # shape (N, 384)
+        _chunk_matrix_cache[doc_id] = {"chunk_ids": ids, "matrix": matrix}
+        return ids, matrix
+
+
+def invalidate_chunk_cache(doc_id: str) -> None:
+    """Call this when a document's chunks are replaced (re-upload)."""
+    with _chunk_matrix_lock:
+        _chunk_matrix_cache.pop(doc_id, None)
+
 
 def compute_sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -402,6 +443,8 @@ def retrieve_relevant_chunks(
     """
     Hybrid Semantic + Keyword RAG retrieval over a document's stored chunks.
     Uses BAAI/bge-small-en-v1.5 cosine similarity + chapter/topic/term matching.
+    Chunk embeddings are cached in a per-process numpy matrix so repeated
+    requests against the same document avoid rebuilding the matrix each time.
     """
     chunks = (
         db.query(DocumentChunk)
@@ -429,13 +472,20 @@ def retrieve_relevant_chunks(
     chap_l = (chapter_title or "").lower().strip()
     topic_l = (topic_name or "").lower().strip()
 
+    # Build a map from chunk id → chunk for fast lookup after matrix scoring
+    chunk_by_id = {ch.id: ch for ch in filtered}
+
+    # Fast bulk cosine similarity via cached matrix (avoids per-chunk np.array() calls)
+    cached_ids, matrix = _get_chunk_matrix(filtered)
+    sem_scores: dict = {}
+    if matrix is not None and len(cached_ids) > 0:
+        sims = matrix @ q_vec  # shape (N,) — vectorised dot product
+        for cid, sim in zip(cached_ids, sims.tolist()):
+            sem_scores[cid] = float(sim)
+
     scored: List[Tuple[float, DocumentChunk]] = []
     for ch in filtered:
-        sem_score = 0.0
-        if ch.embedding:
-            c_vec = np.array(ch.embedding, dtype=np.float32)
-            if c_vec.shape == q_vec.shape:
-                sem_score = float(np.dot(q_vec, c_vec))
+        sem_score = sem_scores.get(ch.id, 0.0)
 
         txt_l = (ch.text or "").lower()
         ch_title_l = (ch.chapter_title or "").lower()
@@ -446,8 +496,7 @@ def retrieve_relevant_chunks(
         chap_boost = 0.25 if chap_l and (chap_l in ch_title_l or ch_title_l in chap_l) else 0.0
         topic_boost = 0.25 if topic_l and (topic_l in tp_name_l or topic_l in txt_l) else 0.0
 
-        total_score = sem_score + lex_boost + chap_boost + topic_boost
-        scored.append((total_score, ch))
+        scored.append((sem_score + lex_boost + chap_boost + topic_boost, ch))
 
     scored.sort(key=lambda pair: pair[0], reverse=True)
     return [pair[1] for pair in scored[:top_k]]

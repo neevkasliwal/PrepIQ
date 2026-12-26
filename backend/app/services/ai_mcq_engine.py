@@ -425,14 +425,18 @@ def _synthesize_batch_with_llm(
     )
 
     validated_results: List[Dict[str, Any]] = []
-    max_rounds = min(4, needed + 2)
+    max_rounds = min(5, needed * 2 + 1)  # enough retries without spinning forever
 
     for round_idx in range(max_rounds):
         remaining = needed - len(validated_results)
         if remaining <= 0:
             break
 
-        batch_ask = min(3, remaining + 1)
+        # Ask for exactly 1 MCQ per LLM call.
+        # Generating a single question at a time is faster end-to-end than
+        # asking for 3 at once: fewer tokens to generate, no wasted work when
+        # 2 of 3 are rejected, and each validated question is returned immediately.
+        batch_ask = 1
         avoid_hint = ""
         if existing_norms:
             avoid_hint = "\nAvoid repeating or paraphrasing these already-created stems:\n- " + "\n- ".join(
@@ -460,18 +464,18 @@ Study Material Excerpts:
 If the excerpts contain NO relevant technical concepts to construct a grounded {subject_name} MCQ, return:
 {{"insufficient_context": true, "reason": "Uploaded excerpts lack sufficient information for this topic."}}
 
-Otherwise, output a JSON array of {batch_ask} distinct MCQ objects (use standard UTF-8 symbols or properly escaped \\\\frac/\\\\sqrt inside JSON strings; end every statement with a clear question or prompt; double-check that options[correctIndex] matches the explanation), where each object has EXACT keys:
+Otherwise, output a single JSON object (not an array) for one MCQ with EXACT keys:
 {{
   "questionType": "{question_type}",
   "topic": "short topic name",
-  "statement": "complete self-contained question stem",
+  "statement": "complete self-contained question stem ending with a question mark or clear prompt",
   "options": ["option A text", "option B text", "option C text", "option D text"],
   "correctIndex": 0,
   "correctOptions": [0],
   "explanation": ["step 1 reasoning", "step 2 reasoning"]
 }}"""
 
-        raw_out = _run_llm_chat(system_prompt, user_prompt, max_new_tokens=900, temperature=0.35 + round_idx * 0.1)
+        raw_out = _run_llm_chat(system_prompt, user_prompt, max_new_tokens=480, temperature=0.3)
         parsed = _extract_json_payload(raw_out)
         if isinstance(parsed, dict):
             if parsed.get("insufficient_context"):
