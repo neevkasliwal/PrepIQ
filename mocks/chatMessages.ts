@@ -29,7 +29,7 @@ export const CONTEXTUAL_RESPONSES: Record<string, { content: string; actions?: {
     content: `### Identified Priority Areas\n\nBased on error analysis from your saved attempts:\n\n1. **Laws of Motion & Friction** (Physics)\n   - *Accuracy*: **66.7%**\n   - *Error Pattern*: In question \`gen-doc-hcv-lom-01\` from *HC Verma Mechanics*, you calculated normal force without verifying whether the inclination angle was less than the angle of repose ($\\tan 30^\\circ = 0.577 < \\mu_s = 0.6$).\n\n2. **Definite Integrals & Properties** (Mathematics)\n   - *Accuracy*: **66.7%**\n   - *Error Pattern*: Dropped marks on \`gen-math-int-var-01\` by misapplying the upper limit transformation under King's property.\n\n3. **Recommended Action**: Complete a 10-question targeted practice session on *Friction & Inclined Planes* before taking another full mock.`,
     actions: [
       { label: "Practice Weak Areas", route: "/weak-areas" },
-      { label: "Generate Targeted Practice", route: "/generate" }
+      { label: "Generate Targeted Practice", route: "/pyqs?mode=generate" }
     ]
   },
   "explain my incorrect answers": {
@@ -42,13 +42,12 @@ export const CONTEXTUAL_RESPONSES: Record<string, { content: string; actions?: {
   "generate questions on my weakest topic": {
     content: `I have prepared a custom generation query targeted directly at your primary weakness: **Laws of Motion & Friction**.\n\n- **Target Subject**: Physics\n- **Target Chapter**: Laws of Motion & Friction\n- **Focus Concept**: Angle of Repose & Constraint Force Dynamics\n- **Source Material**: Uploaded *HC Verma Vol 1 (Mechanics)* + NTA PYQ Variations\n- **Suggested Question Count**: 5 Questions (Medium to Hard Difficulty)\n\nClick below to open the configured Question Generator and review the questions!`,
     actions: [
-      { label: "Open Generator Config", route: "/generate?chapter=chap-lom&subject=sub-phy" }
+      { label: "Open Generator Config", route: "/pyqs?mode=generate&chapter=chap-lom&subject=sub-phy" }
     ]
   },
   "create a seven-day study plan": {
     content: `### Personalized 7-Day Strategy for Aarav Sharma\n\n- **Day 1 (Physics Revision)**: Review *HC Verma Chapter 5* on Friction. Re-attempt the 2 bookmarked questions in your notebook.\n- **Day 2 (Mathematics Calculus)**: Practice 15 King's Property & Leibnitz Rule PYQs from 2022-2024.\n- **Day 3 (Targeted Practice Test)**: Attempt a 45-minute customized CBT test on *Mechanics + Vectors*.\n- **Day 4 (Chemistry Maintenance)**: Quick formula review on Coordination Compounds & MOT (1 hour).\n- **Day 5 (Error Log Revision)**: Review all explanations in *Questions to Reattempt* notebook.\n- **Day 6 (Full Mock Test)**: Attempt *JEE Main Full Mock Test 02* under strict CBT conditions.\n- **Day 7 (Diagnostic & Rest)**: Analyze score trend with PrepIQ Analytics and refine revision cards.`,
     actions: [
-      { label: "View Formula Cards", route: "/formulas" },
       { label: "Start Recommended Test", route: "/tests" }
     ]
   },

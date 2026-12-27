@@ -3,18 +3,26 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/utils/cn";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11.5px] font-medium transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-[#FFDCAE] focus-visible:outline-offset-2",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-primary text-primary-foreground shadow hover:bg-primary/80",
-        secondary: "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
-        destructive: "border-transparent bg-destructive text-destructive-foreground shadow hover:bg-destructive/80",
-        outline: "text-foreground",
-        success: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800",
-        warning: "border-amber-200 bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
-        info: "border-blue-200 bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800",
-        purple: "border-purple-200 bg-purple-50 text-purple-700 dark:bg-purple-950/40 dark:text-purple-300 dark:border-purple-800",
+        default:
+          "border-[rgba(255,240,226,0.25)] bg-[rgba(255,240,226,0.17)] text-[#FFFAF5]",
+        secondary:
+          "border-[rgba(255,240,226,0.18)] bg-[rgba(255,240,226,0.10)] text-[#E0D3C8]",
+        destructive:
+          "border-[rgba(255,173,160,0.35)] bg-[rgba(255,173,160,0.16)] text-[#FFADA0]",
+        outline:
+          "border-[rgba(255,240,226,0.22)] bg-transparent text-[#E0D3C8]",
+        success:
+          "border-[rgba(200,232,158,0.35)] bg-[rgba(200,232,158,0.16)] text-[#C8E89E]",
+        warning:
+          "border-[rgba(255,212,124,0.35)] bg-[rgba(255,212,124,0.16)] text-[#FFD47C]",
+        info:
+          "border-[rgba(172,200,220,0.35)] bg-[rgba(172,200,220,0.16)] text-[#ACC8DC]",
+        purple:
+          "border-[rgba(255,240,226,0.22)] bg-[rgba(86,70,180,0.30)] text-[#FFFAF5]",
       },
     },
     defaultVariants: {
@@ -32,4 +40,3 @@ function Badge({ className, variant, ...props }: BadgeProps) {
 }
 
 export { Badge, badgeVariants };
-

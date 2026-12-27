@@ -40,7 +40,7 @@ export const MOCK_RECOMMENDATIONS: RecommendationItem[] = [
     subtitle: "8 chapters and 60 potential examination questions identified from your uploaded document.",
     badge: "New Content",
     actionText: "Generate Questions",
-    targetRoute: "/generate?doc=doc-ncert-chem-12",
+    targetRoute: "/pyqs?mode=generate&doc=doc-ncert-chem-12",
     estimatedMinutes: 15,
     priority: "MEDIUM"
   }

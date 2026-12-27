@@ -29,9 +29,26 @@ class UserLoginRequest(BaseModel):
     email: str
     password: str
 
+class VerifyPasswordRequest(BaseModel):
+    email: str
+    password: str
+
+class VerifyPasswordResponse(BaseModel):
+    verified: bool
+
 class AuthResponse(BaseModel):
     user: UserProfileSchema
     token: str
+
+class AuthActivitySchema(BaseModel):
+    id: str
+    eventType: str
+    status: str
+    userId: Optional[str] = None
+    name: str = ""
+    email: str
+    targetExamId: str = ""
+    timestamp: str
 
 class UserUpdateRequest(BaseModel):
     name: Optional[str] = None
@@ -133,6 +150,8 @@ class QuestionItemSchema(BaseModel):
     stepByStepSolution: List[str] = Field(default_factory=list)
     explanationLatex: Optional[str] = None
     provenance: str = "ORIGINAL_PYQ"
+    source: Literal["pyq", "ai"] = "pyq"
+    sourceUrl: Optional[str] = None
     parentPyqId: Optional[str] = None
     sourceDocumentId: Optional[str] = None
     sourcePage: Optional[int] = None
@@ -142,6 +161,11 @@ class QuestionItemSchema(BaseModel):
     sourceReference: Optional[str] = None
     answerKeyReference: Optional[str] = None
     verificationStatus: str = "VERIFIED"
+    sourceType: Optional[str] = None  # MATERIAL_EXTRACTED | MATERIAL_ADAPTED | AI_GENERATED | OFFICIAL_PYQ
+    canonicalSubjectId: Optional[str] = None
+    chapterName: Optional[str] = None
+    topicName: Optional[str] = None
+    sourceChunkId: Optional[str] = None
     bookmarked: Optional[bool] = False
     isDemonstrationSample: Optional[bool] = False
 
@@ -161,15 +185,29 @@ class ProtectedQuestionSchema(BaseModel):
 class QuestionGenerateRequest(BaseModel):
     examId: str = "jee-main"
     subjectId: str = "sub-phy"
-    chapterId: Optional[str] = "chap-lom"
+    chapterId: Optional[str] = None
     chapterName: Optional[str] = None
     topicId: Optional[str] = None
     topicName: Optional[str] = None
     difficulty: str = "MEDIUM"
+    questionSource: str = "BOTH"  # "MATERIAL_BASED" | "AI_GENERATED" | "BOTH"
+    questionType: str = "SINGLE_CORRECT"  # "SINGLE_CORRECT" | "MULTIPLE_CORRECT"
     count: int = 5
     sourceDocumentId: Optional[str] = None
     parentPyqId: Optional[str] = None
-    generationMode: str = "TOPIC_WISE"
+    generationMode: str = "DOCUMENT_RAG"
+
+class QuestionAttemptSubmitRequest(BaseModel):
+    examId: str
+    selectedOption: Optional[int] = None
+    selectedOptions: Optional[List[int]] = None
+
+class QuestionAttemptResultSchema(BaseModel):
+    questionId: str
+    isCorrect: bool
+    correctOption: Optional[int] = None
+    correctOptions: List[int] = Field(default_factory=list)
+    explanation: List[str] = Field(default_factory=list)
 
 class QuestionVariationRequest(BaseModel):
     count: int = 3
@@ -210,16 +248,45 @@ class QuestionResponseSchema(BaseModel):
     selectedOption: Optional[int] = None
     selectedOptions: Optional[List[int]] = None
     numericalInput: Optional[str] = None
-    timeSpentSeconds: int = 0
+    timeSpentSeconds: float = 0
+    hiddenTimeSeconds: Optional[float] = None
+    visitCount: Optional[int] = None
+    answerChanges: Optional[int] = None
+    firstAnsweredOffsetSec: Optional[int] = None
+    lastAnsweredOffsetSec: Optional[int] = None
+    wasMarkedForReview: Optional[bool] = None
     isCorrect: Optional[bool] = None
     scoreAwarded: Optional[float] = None
+
+class SubjectMovementEntrySchema(BaseModel):
+    subjectId: str
+    subjectName: str
+    color: Optional[str] = None
+    enteredAtSec: float = 0
+    exitedAtSec: float = 0
+    timeSpentSeconds: float = 0
+    questionsAnsweredCount: int = 0
+    isRevisit: bool = False
+
+class StartAttemptRequest(BaseModel):
+    isCbtMode: bool = True
+    testSnapshot: Optional[Dict[str, Any]] = None
 
 class SaveResponseRequest(BaseModel):
     state: str
     selectedOption: Optional[int] = None
     selectedOptions: Optional[List[int]] = None
     numericalInput: Optional[str] = None
-    timeSpentSeconds: int = 0
+    timeSpentSeconds: float = 0
+    hiddenTimeSeconds: Optional[float] = None
+    visitCount: Optional[int] = None
+    answerChanges: Optional[int] = None
+    firstAnsweredOffsetSec: Optional[int] = None
+    lastAnsweredOffsetSec: Optional[int] = None
+    wasMarkedForReview: Optional[bool] = None
+    activeTimeSeconds: Optional[float] = None
+    attemptHiddenTimeSeconds: Optional[float] = None
+    subjectMovement: Optional[List[SubjectMovementEntrySchema]] = None
 
 class SubjectScoreSchema(BaseModel):
     subjectName: str
@@ -234,10 +301,18 @@ class TestAttemptSchema(BaseModel):
     id: str
     testId: str
     testTitle: str
+    testType: Optional[str] = None
     examId: str
+    isCbtMode: Optional[bool] = True
+    submissionType: Optional[str] = None
+    isQualifying: Optional[bool] = False
+    markingScheme: Optional[Dict[str, Any]] = None
     startedAt: str
     submittedAt: str
+    plannedDurationSeconds: Optional[int] = 0
     durationSeconds: int
+    activeTimeSeconds: Optional[float] = 0.0
+    hiddenTimeSeconds: Optional[float] = 0.0
     totalQuestions: int
     attemptedCount: int
     correctCount: int
@@ -252,6 +327,10 @@ class TestAttemptSchema(BaseModel):
 
 class SubmitAttemptRequest(BaseModel):
     force: bool = False
+    submissionType: Literal["MANUAL", "TIMER_EXPIRY", "VIOLATION_AUTO_SUBMIT"] = "MANUAL"
+    activeTimeSeconds: Optional[float] = None
+    hiddenTimeSeconds: Optional[float] = None
+    subjectMovement: Optional[List[SubjectMovementEntrySchema]] = None
     responses: Optional[Dict[str, QuestionResponseSchema]] = None
 
 # ----------------- Documents -----------------
@@ -262,6 +341,22 @@ class ExtractedChapterSchema(BaseModel):
     topicCount: int
     keyConcepts: List[str]
     estimatedQuestions: int
+
+class ExtractedTopicSchema(BaseModel):
+    id: str
+    chapterId: str
+    name: str
+    pageNumber: int = 1
+
+class DocumentChunkSchema(BaseModel):
+    id: str
+    documentId: str
+    chapterTitle: str = ""
+    topicName: str = ""
+    pageNumber: int = 1
+    chunkIndex: int = 0
+    text: str
+    isMcqBlock: bool = False
 
 class UploadedDocumentSchema(BaseModel):
     id: str
@@ -274,7 +369,16 @@ class UploadedDocumentSchema(BaseModel):
     processingProgress: int
     examId: str
     subjectId: str
+    canonicalSubjectId: str = "physics"
+    subjectName: str = "Physics"
+    compatibleExamIds: List[str] = Field(default_factory=list)
+    sha256Hash: Optional[str] = None
+    pageCount: int = 0
+    ocrUsed: bool = False
+    errorMessage: Optional[str] = None
+    chunkCount: int = 0
     extractedChapters: List[ExtractedChapterSchema]
+    extractedTopics: List[ExtractedTopicSchema] = Field(default_factory=list)
     sourceNotes: Optional[str] = None
     isDemoSample: Optional[bool] = False
 

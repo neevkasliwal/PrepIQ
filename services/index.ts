@@ -7,11 +7,11 @@ import {
   TestAttempt,
   UploadedDocument,
   ExamReference,
-  FormulaCard,
   Notebook,
   BookmarkItem,
   ChatMessage,
-  ExamId
+  ExamId,
+  LatestAttemptAnalysisResponse
 } from "@/types";
 
 import { DEFAULT_DEMO_USER } from "@/mocks/users";
@@ -26,25 +26,18 @@ import { MOCK_DOCUMENTS } from "@/mocks/documents";
 import { MOCK_TESTS } from "@/mocks/tests";
 import { MOCK_TEST_ATTEMPTS } from "@/mocks/testAttempts";
 import { MOCK_REFERENCES } from "@/mocks/references";
-import { MOCK_FORMULA_CARDS } from "@/mocks/formulaCards";
 import { MOCK_NOTEBOOKS, MOCK_BOOKMARKS } from "@/mocks/notebooks";
 import { INITIAL_CHAT_MESSAGES } from "@/mocks/chatMessages";
 
 // 1. Auth Service
 export const authService = {
   getCurrentUser: async (): Promise<UserProfile> => {
-    return apiFetch<UserProfile>("/users/me", {
-      mockFallback: () => DEFAULT_DEMO_USER
-    });
+    return apiFetch<UserProfile>("/auth/me");
   },
-  login: async (email: string, password?: string): Promise<{ user: UserProfile; token: string }> => {
+  login: async (email: string, password: string): Promise<{ user: UserProfile; token: string }> => {
     return apiFetch<{ user: UserProfile; token: string }>("/auth/login", {
       method: "POST",
-      body: { email, password: password || "MockPassword123" },
-      mockFallback: () => ({
-        user: { ...DEFAULT_DEMO_USER, email },
-        token: "demo-jwt-token-aarav"
-      })
+      body: { email: email.trim().toLowerCase(), password }
     });
   },
   register: async (data: {
@@ -57,18 +50,22 @@ export const authService = {
   }): Promise<{ user: UserProfile; token: string }> => {
     return apiFetch<{ user: UserProfile; token: string }>("/auth/register", {
       method: "POST",
-      body: data,
-      mockFallback: () => ({
-        user: { ...DEFAULT_DEMO_USER, name: data.name, email: data.email },
-        token: "demo-jwt-token-registered"
-      })
+      body: {
+        ...data,
+        email: data.email.trim().toLowerCase()
+      }
     });
   },
   updateProfile: async (updates: Partial<UserProfile>): Promise<UserProfile> => {
     return apiFetch<UserProfile>("/users/me", {
       method: "PATCH",
-      body: updates,
-      mockFallback: () => ({ ...DEFAULT_DEMO_USER, ...updates })
+      body: updates
+    });
+  },
+  verifyPassword: async (email: string, password: string): Promise<{ verified: boolean }> => {
+    return apiFetch<{ verified: boolean }>("/auth/verify-password", {
+      method: "POST",
+      body: { email: email.trim().toLowerCase(), password }
     });
   }
 };
@@ -159,6 +156,49 @@ export const pyqService = {
 
 // 4. Question Generation Service
 export const questionService = {
+  getByExam: async (examId?: string): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams();
+    if (examId && examId !== "ALL") params.append("examId", examId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<QuestionItem[]>(`/questions${query}`, {
+      mockFallback: () => {
+        const combined = [...MOCK_PYQS, ...MOCK_GENERATED_QUESTIONS];
+        if (!examId || examId === "ALL") return combined;
+        return combined.filter((q) => q.examId === examId);
+      }
+    });
+  },
+  getByChapter: async (chapterId: string, source?: "pyq" | "ai"): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams({ chapterId });
+    if (source) params.append("source", source);
+    return apiFetch<QuestionItem[]>(`/questions?${params.toString()}`, {
+      mockFallback: () => {
+        const combined = [...MOCK_PYQS, ...MOCK_GENERATED_QUESTIONS].filter(
+          (q) => q.chapterId === chapterId
+        );
+        if (!source) return combined;
+        return combined.filter((q) => (q.source || (q.provenance === "ORIGINAL_PYQ" ? "pyq" : "ai")) === source);
+      }
+    });
+  },
+  getQuestions: async (filters?: {
+    examId?: string;
+    subjectId?: string;
+    chapterId?: string;
+    source?: "pyq" | "ai";
+    sourceType?: string;
+    documentId?: string;
+  }): Promise<QuestionItem[]> => {
+    const params = new URLSearchParams();
+    if (filters?.examId && filters.examId !== "ALL") params.append("examId", filters.examId);
+    if (filters?.subjectId && filters.subjectId !== "ALL") params.append("subjectId", filters.subjectId);
+    if (filters?.chapterId && filters.chapterId !== "ALL") params.append("chapterId", filters.chapterId);
+    if (filters?.source) params.append("source", filters.source);
+    if (filters?.sourceType && filters.sourceType !== "ALL") params.append("sourceType", filters.sourceType);
+    if (filters?.documentId) params.append("documentId", filters.documentId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<QuestionItem[]>(`/questions${query}`);
+  },
   generateQuestions: async (config: {
     examId: ExamId;
     subjectId: string;
@@ -170,39 +210,53 @@ export const questionService = {
     parentPyqId?: string;
     count: number;
     difficulty: string;
+    questionSource?: "MATERIAL_BASED" | "AI_GENERATED" | "BOTH";
+    questionType?: "SINGLE_CORRECT" | "MULTIPLE_CORRECT";
     generationMode?: string;
   }): Promise<QuestionItem[]> => {
     return apiFetch<QuestionItem[]>("/questions/generate", {
       method: "POST",
       body: config,
-      mockFallback: () => {
-        if (config.parentPyqId) {
-          const variation = MOCK_GENERATED_QUESTIONS.filter((q) => q.parentPyqId === config.parentPyqId);
-          return variation.length > 0 ? variation : [MOCK_GENERATED_QUESTIONS[0]];
-        }
-        if (config.sourceDocumentId) {
-          const docQuestions = MOCK_GENERATED_QUESTIONS.filter((q) => q.sourceDocumentId === config.sourceDocumentId);
-          return docQuestions.length > 0 ? docQuestions : [MOCK_GENERATED_QUESTIONS[2]];
-        }
-        return MOCK_GENERATED_QUESTIONS.slice(0, config.count || 3);
-      }
     });
   },
   generateVariations: async (questionId: string, count: number = 3): Promise<QuestionItem[]> => {
     return apiFetch<QuestionItem[]>(`/questions/${questionId}/variations`, {
       method: "POST",
       body: { count, variationType: "NUMERICAL_PARAMETER_MUTATION" },
-      mockFallback: () => MOCK_GENERATED_QUESTIONS.filter((q) => q.parentPyqId === questionId)
     });
-  }
+  },
+  submitAttempt: async (
+    questionId: string,
+    payload: { examId: ExamId; selectedOption?: number; selectedOptions?: number[] }
+  ): Promise<{
+    questionId: string;
+    isCorrect: boolean;
+    correctOption?: number;
+    correctOptions: number[];
+    explanation: string[];
+  }> => {
+    return apiFetch(`/questions/${questionId}/attempt`, {
+      method: "POST",
+      body: payload,
+    });
+  },
 };
 
-// 5. Document Service
+// 5. Document Service (Central Shared Backend Document Library)
 export const documentService = {
-  getAll: async (): Promise<UploadedDocument[]> => {
-    return apiFetch<UploadedDocument[]>("/documents", {
-      mockFallback: () => MOCK_DOCUMENTS
-    });
+  getAll: async (examId?: ExamId | string, subjectId?: string): Promise<UploadedDocument[]> => {
+    const params = new URLSearchParams();
+    if (examId && examId !== "ALL") params.append("examId", examId as string);
+    if (subjectId && subjectId !== "ALL") params.append("subjectId", subjectId);
+    const query = params.toString() ? `?${params.toString()}` : "";
+    return apiFetch<UploadedDocument[]>(`/documents${query}`);
+  },
+  getById: async (id: string): Promise<UploadedDocument> => {
+    return apiFetch<UploadedDocument>(`/documents/${id}`);
+  },
+  searchChunks: async (docId: string, query: string, limit: number = 8): Promise<any[]> => {
+    const params = new URLSearchParams({ q: query, limit: String(limit) });
+    return apiFetch<any[]>(`/documents/${docId}/chunks?${params.toString()}`);
   },
   upload: async (file: File, examId: ExamId, subjectId: string): Promise<UploadedDocument> => {
     const formData = new FormData();
@@ -213,35 +267,11 @@ export const documentService = {
     return apiFetch<UploadedDocument>("/documents/upload", {
       method: "POST",
       body: formData,
-      mockFallback: () => ({
-        id: `doc-${Date.now()}`,
-        title: file.name.replace(/\.[^/.]+$/, ""),
-        fileName: file.name,
-        fileSize: `${(file.size / (1024 * 1024)).toFixed(1)} MB`,
-        fileSizeBytes: file.size,
-        uploadedAt: new Date().toISOString(),
-        status: "COMPLETED",
-        processingProgress: 100,
-        examId,
-        subjectId,
-        extractedChapters: [
-          {
-            id: "chap-lom",
-            name: "Newton's Laws of Motion & Friction",
-            topicCount: 4,
-            keyConcepts: ["Constraint Relations", "Limiting Friction"],
-            estimatedQuestions: 25
-          }
-        ],
-        sourceNotes: "Uploaded student resource",
-        isDemoSample: false
-      })
     });
   },
   delete: async (id: string): Promise<void> => {
     return apiFetch<void>(`/documents/${id}`, {
       method: "DELETE",
-      mockFallback: () => {}
     });
   }
 };
@@ -269,11 +299,29 @@ export const testService = {
 };
 
 export const attemptService = {
-  startAttempt: async (testId: string): Promise<{ attemptId: string }> => {
-    return apiFetch<{ attemptId: string }>(`/tests/${testId}/start`, {
+  startAttempt: async (
+    testId: string,
+    payload?: { isCbtMode?: boolean; testSnapshot?: any }
+  ): Promise<{
+    attemptId: string;
+    testId: string;
+    testTitle: string;
+    testType: string;
+    examId: string;
+    isCbtMode: boolean;
+    startedAt: string;
+    durationMinutes: number;
+    plannedDurationSeconds: number;
+    totalQuestions: number;
+    markingScheme: any;
+  }> => {
+    return apiFetch(`/tests/${testId}/start`, {
       method: "POST",
-      mockFallback: () => ({ attemptId: `att-${Date.now()}` })
+      body: payload || { isCbtMode: true },
     });
+  },
+  getState: async (attemptId: string): Promise<any> => {
+    return apiFetch<any>(`/attempts/${attemptId}/state`);
   },
   getQuestions: async (attemptId: string): Promise<any[]> => {
     return apiFetch<any[]>(`/attempts/${attemptId}/questions`, {
@@ -284,14 +332,12 @@ export const attemptService = {
     return apiFetch<void>(`/attempts/${attemptId}/responses/${questionId}`, {
       method: "PUT",
       body: data,
-      mockFallback: () => {}
     });
   },
   submitAttempt: async (attemptId: string, data?: any): Promise<TestAttempt> => {
     return apiFetch<TestAttempt>(`/attempts/${attemptId}/submit`, {
       method: "POST",
-      body: data || { force: true },
-      mockFallback: () => MOCK_TEST_ATTEMPTS[0]
+      body: data || { force: true, submissionType: "MANUAL" },
     });
   },
   getAttempts: async (): Promise<TestAttempt[]> => {
@@ -316,6 +362,9 @@ export const attemptService = {
 
 // 7. Analytics Service
 export const analyticsService = {
+  getLatestQualifyingAttempt: async (): Promise<LatestAttemptAnalysisResponse> => {
+    return apiFetch<LatestAttemptAnalysisResponse>("/analytics/latest-attempt");
+  },
   getOverview: async () => {
     return apiFetch("/analytics/overview", {
       mockFallback: () => ({
@@ -340,7 +389,6 @@ export const analyticsService = {
           correctCount: 2,
           incorrectCount: 1,
           errorPattern: "Calculated normal force without verifying whether inclination angle exceeded the angle of repose.",
-          relatedFormulaId: "fc-lom-friction",
           targetSubjectId: "sub-phy",
           keyConcept: "Static friction threshold & Angle of Repose",
           suggestedActionText: "Practice 5 Curated Friction Drills"
@@ -360,13 +408,7 @@ export const mentorService = {
   sendMessage: async (content: string): Promise<ChatMessage> => {
     return apiFetch<ChatMessage>("/chat/messages", {
       method: "POST",
-      body: { content },
-      mockFallback: () => ({
-        id: `msg-${Date.now()}`,
-        sender: "assistant",
-        content: `I've analyzed your question on "${content}". Let's review the core mechanics derivations!`,
-        timestamp: "Just now"
-      })
+      body: { content }
     });
   },
   clearChat: async (): Promise<void> => {
@@ -426,26 +468,7 @@ export const bookmarkService = {
   }
 };
 
-// 10. Formula Cards Service
-export const formulaService = {
-  getAll: async (subjectId?: string): Promise<FormulaCard[]> => {
-    const query = subjectId && subjectId !== "ALL" ? `?subjectId=${subjectId}` : "";
-    return apiFetch<FormulaCard[]>(`/formulas${query}`, {
-      mockFallback: () =>
-        subjectId && subjectId !== "ALL"
-          ? MOCK_FORMULA_CARDS.filter((f) => f.subjectId === subjectId)
-          : MOCK_FORMULA_CARDS
-    });
-  },
-  toggleBookmark: async (id: string): Promise<void> => {
-    return apiFetch<void>(`/formulas/${id}/toggle-bookmark`, {
-      method: "POST",
-      mockFallback: () => {}
-    });
-  }
-};
-
-// 11. References Service
+// 10. References Service
 export const referenceService = {
   getAll: async (examId?: ExamId | string): Promise<ExamReference[]> => {
     const query = examId && (examId as string) !== "ALL" ? `?examId=${examId}` : "";

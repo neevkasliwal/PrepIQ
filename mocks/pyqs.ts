@@ -14,12 +14,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "MEDIUM",
     statement: "A block of mass $m = 5\\text{ kg}$ is resting on a horizontal frictionless surface. A horizontal force $F(t) = 6t\\text{ N}$ is applied to the block starting at $t = 0$. The velocity of the block at $t = 5\\text{ s}$ is:",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "$15\\text{ m/s}$" },
-      { id: "opt-2", index: 1, label: "B", text: "$30\\text{ m/s}$" },
-      { id: "opt-3", index: 2, label: "C", text: "$12\\text{ m/s}$" },
+      { id: "opt-1", index: 0, label: "A", text: "$30\\text{ m/s}$" },
+      { id: "opt-2", index: 1, label: "B", text: "$12\\text{ m/s}$" },
+      { id: "opt-3", index: 2, label: "C", text: "$15\\text{ m/s}$" },
       { id: "opt-4", index: 3, label: "D", text: "$25\\text{ m/s}$" }
     ],
-    correctOption: 0,
+    correctOption: 2,
     stepByStepSolution: [
       "Given $F(t) = 6t$ and $m = 5\\text{ kg}$.",
       "Using Newton's Second Law: $a(t) = \\frac{F(t)}{m} = \\frac{6t}{5}\\text{ m/s}^2$.",
@@ -47,12 +47,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "EASY",
     statement: "A body of mass $2\\text{ kg}$ moves along the x-axis under the influence of a conservative force whose potential energy is given by $U(x) = 4x^2 - 16x + 20\\text{ J}$. The equilibrium position and the work done to move the body from $x = 0$ to $x = 2\\text{ m}$ are:",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "$x = 2\\text{ m},\\; W = 16\\text{ J}$" },
-      { id: "opt-2", index: 1, label: "B", text: "$x = 2\\text{ m},\\; W = -16\\text{ J}$" },
+      { id: "opt-1", index: 0, label: "A", text: "$x = 2\\text{ m},\\; W = -16\\text{ J}$" },
+      { id: "opt-2", index: 1, label: "B", text: "$x = 2\\text{ m},\\; W = 16\\text{ J}$" },
       { id: "opt-3", index: 2, label: "C", text: "$x = 4\\text{ m},\\; W = 20\\text{ J}$" },
       { id: "opt-4", index: 3, label: "D", text: "$x = 1\\text{ m},\\; W = 8\\text{ J}$" }
     ],
-    correctOption: 0,
+    correctOption: 1,
     stepByStepSolution: [
       "For equilibrium, $\\frac{dU}{dx} = 0$.",
       "$\\frac{d}{dx}(4x^2 - 16x + 20) = 8x - 16 = 0 \\implies x = 2\\text{ m}$.",
@@ -144,12 +144,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "MEDIUM",
     statement: "Benzaldehyde on heating with concentrated $\\text{NaOH}$ undergoes Cannizzaro reaction. The products formed are:",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "Benzyl alcohol and Sodium benzoate" },
-      { id: "opt-2", index: 1, label: "B", text: "Benzene and Sodium formate" },
-      { id: "opt-3", index: 2, label: "C", text: "Benzoic acid and Benzophenone" },
-      { id: "opt-4", index: 3, label: "D", text: "Two molecules of Benzyl alcohol" }
+      { id: "opt-1", index: 0, label: "A", text: "Benzene and Sodium formate" },
+      { id: "opt-2", index: 1, label: "B", text: "Benzoic acid and Benzophenone" },
+      { id: "opt-3", index: 2, label: "C", text: "Two molecules of Benzyl alcohol" },
+      { id: "opt-4", index: 3, label: "D", text: "Benzyl alcohol and Sodium benzoate" }
     ],
-    correctOption: 0,
+    correctOption: 3,
     stepByStepSolution: [
       "Benzaldehyde ($\\text{C}_6\\text{H}_5\\text{CHO}$) lacks $\\alpha$-hydrogen atoms, which is the key prerequisite for the Cannizzaro reaction.",
       "Under strongly alkaline conditions ($50\\%\\; \\text{NaOH}$), disproportionation (redox) occurs:",
@@ -177,12 +177,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "HARD",
     statement: "The shortest distance between the skew lines $\\vec{r}_1 = (\\hat{i} + 2\\hat{j} + 3\\hat{k}) + \\lambda(2\\hat{i} + 3\\hat{j} + 4\\hat{k})$ and $\\vec{r}_2 = (2\\hat{i} + 4\\hat{j} + 5\\hat{k}) + \\mu(3\\hat{i} + 4\\hat{j} + 5\\hat{k})$ is:",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "$\\frac{1}{\\sqrt{6}}$" },
-      { id: "opt-2", index: 1, label: "B", text: "$\\frac{2}{\\sqrt{3}}$" },
+      { id: "opt-1", index: 0, label: "A", text: "$\\frac{2}{\\sqrt{3}}$" },
+      { id: "opt-2", index: 1, label: "B", text: "$\\frac{1}{\\sqrt{6}}$" },
       { id: "opt-3", index: 2, label: "C", text: "$\\frac{1}{\\sqrt{3}}$" },
       { id: "opt-4", index: 3, label: "D", text: "$\\frac{3}{\\sqrt{2}}$" }
     ],
-    correctOption: 0,
+    correctOption: 1,
     stepByStepSolution: [
       "Let $\\vec{a}_1 = \\hat{i} + 2\\hat{j} + 3\\hat{k}$ and $\\vec{b}_1 = 2\\hat{i} + 3\\hat{j} + 4\\hat{k}$.",
       "Let $\\vec{a}_2 = 2\\hat{i} + 4\\hat{j} + 5\\hat{k}$ and $\\vec{b}_2 = 3\\hat{i} + 4\\hat{j} + 5\\hat{k}$.",
@@ -213,12 +213,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "MEDIUM",
     statement: "The value of the definite integral $I = \\int_{0}^{\\pi/2} \\frac{\\sin^4 x}{\\sin^4 x + \\cos^4 x} dx$ is:",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "$\\frac{\\pi}{4}$" },
-      { id: "opt-2", index: 1, label: "B", text: "$\\frac{\\pi}{2}$" },
-      { id: "opt-3", index: 2, label: "C", text: "$\\frac{\\pi}{8}$" },
+      { id: "opt-1", index: 0, label: "A", text: "$\\frac{\\pi}{2}$" },
+      { id: "opt-2", index: 1, label: "B", text: "$\\frac{\\pi}{8}$" },
+      { id: "opt-3", index: 2, label: "C", text: "$\\frac{\\pi}{4}$" },
       { id: "opt-4", index: 3, label: "D", text: "$1$" }
     ],
-    correctOption: 0,
+    correctOption: 2,
     stepByStepSolution: [
       "Let $I = \\int_{0}^{\\pi/2} \\frac{\\sin^4 x}{\\sin^4 x + \\cos^4 x} dx$ (Eq. 1).",
       "Applying King's property $\\int_{a}^{b} f(x) dx = \\int_{a}^{b} f(a+b-x) dx$:",
@@ -247,12 +247,12 @@ export const MOCK_PYQS: QuestionItem[] = [
     difficulty: "MEDIUM",
     statement: "What is the maximum number of nodes in an AVL tree of height $h = 4$? (Assume height of a single node tree is $0$):",
     options: [
-      { id: "opt-1", index: 0, label: "A", text: "$31$" },
-      { id: "opt-2", index: 1, label: "B", text: "$20$" },
-      { id: "opt-3", index: 2, label: "C", text: "$12$" },
-      { id: "opt-4", index: 3, label: "D", text: "$15$" }
+      { id: "opt-1", index: 0, label: "A", text: "$20$" },
+      { id: "opt-2", index: 1, label: "B", text: "$12$" },
+      { id: "opt-3", index: 2, label: "C", text: "$15$" },
+      { id: "opt-4", index: 3, label: "D", text: "$31$" }
     ],
-    correctOption: 0,
+    correctOption: 3,
     stepByStepSolution: [
       "An AVL tree of height $h$ achieves maximum number of nodes when it is a perfectly balanced complete binary tree.",
       "The formula for maximum nodes in a binary tree of height $h$ (with root at height $0$) is $N_{max} = 2^{h+1} - 1$.",

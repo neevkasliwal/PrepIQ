@@ -33,6 +33,31 @@ async def lifespan(app: FastAPI):
     # Startup: Ensure database tables are created and seeded
     Base.metadata.create_all(bind=engine)
     run_seeds()
+
+    # Warm up both AI models in a background thread so the first user
+    # request never waits for a cold model load (which takes 5-10 s each).
+    import threading
+    def _warm_up_models():
+        try:
+            from backend.app.services.rag_service import get_embedder
+            get_embedder()
+            print("    - Embedding model: warmed up", flush=True)
+        except Exception as e:
+            print(f"    - Embedding model warm-up skipped: {e}", flush=True)
+        try:
+            from backend.app.services.ai_mcq_engine import get_llm
+            get_llm()
+            print("    - LLM (Qwen2.5):   warmed up", flush=True)
+        except Exception as e:
+            print(f"    - LLM warm-up skipped: {e}", flush=True)
+
+    threading.Thread(target=_warm_up_models, daemon=True).start()
+
+    print("\n  ✓ PrepIQ Backend Ready:", flush=True)
+    print("    - API:           http://localhost:8000", flush=True)
+    print("    - Swagger Docs:  http://localhost:8000/docs", flush=True)
+    print("    - Auth Activity: http://localhost:8000/api/auth/activity", flush=True)
+    print("    - Models loading in background (first request may be slow)...\n", flush=True)
     yield
     # Shutdown
 

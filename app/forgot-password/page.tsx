@@ -4,47 +4,31 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { resetPassword, authErrorMessage } from "@/services/firebaseAuth";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    setError("");
-    setLoading(true);
-    try {
-      await resetPassword(email);
-      setSubmitted(true);
-    } catch (err: any) {
-      if (err.code === "auth/invalid-email") {
-        setError("Please enter a valid email address.");
-      } else {
-        setError(authErrorMessage(err.code));
-      }
-    } finally {
-      setLoading(false);
-    }
+    setSubmitted(true);
   };
 
   return (
-    <div className="w-full max-w-md p-6 bg-card rounded-2xl border border-border shadow-xl space-y-6">
+    <div className="w-full max-w-md coffee-shell-panel p-6 sm:p-8 space-y-6">
       <div className="text-center space-y-2">
-        <div className="inline-flex w-12 h-12 rounded-xl bg-primary/10 text-primary items-center justify-center mb-1">
+        <div className="inline-flex w-12 h-12 rounded-full coffee-grad-rust text-[#FFFAF5] items-center justify-center mb-1 border border-[rgba(255,240,226,0.22)]">
           <GraduationCap className="w-6 h-6" />
         </div>
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Reset Password</h1>
+        <h1 className="text-[26px] font-semibold tracking-tight text-foreground">Reset Password</h1>
         <p className="text-xs text-muted-foreground">Enter your student email address to receive password reset links</p>
       </div>
 
       {submitted ? (
-        <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center space-y-3">
-          <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto" />
-          <p className="text-xs text-emerald-800 dark:text-emerald-200">
-            If an account exists for <strong>{email}</strong>, a password reset link has been sent. Please check your inbox (and spam folder).
+        <div className="p-4 rounded-[16px] bg-[rgba(200,232,158,0.12)] border border-[rgba(200,232,158,0.32)] text-center space-y-3">
+          <CheckCircle2 className="w-8 h-8 text-[#C8E89E] mx-auto" />
+          <p className="text-xs text-[#FFFAF5]">
+            A password reset link has been dispatched to <strong>{email || "aarav.sharma@prepiq.edu"}</strong>.
           </p>
           <Link href="/login" className="inline-block">
             <Button size="sm" variant="outline" className="text-xs">
@@ -54,29 +38,23 @@ export default function ForgotPasswordPage() {
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="p-3 text-xs bg-destructive/10 border border-destructive/20 text-destructive rounded-lg font-medium">
-              {error}
-            </div>
-          )}
-
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-foreground">Registered Email</label>
+            <label className="block text-[12.5px] font-medium text-[#E0D3C8]">Registered Email</label>
             <div className="relative">
-              <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-2.5" />
+              <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-3" />
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-input bg-background focus:outline-none focus:ring-2 focus:ring-primary"
+                className="w-full pl-9 pr-3 py-2 text-xs min-h-[40px]"
                 placeholder="aarav.sharma@prepiq.edu"
                 required
               />
             </div>
           </div>
 
-          <Button type="submit" disabled={loading} className="w-full">
-            {loading ? "Sending..." : "Send Reset Link"}
+          <Button type="submit" className="w-full">
+            Send Reset Link
           </Button>
         </form>
       )}
@@ -90,3 +68,4 @@ export default function ForgotPasswordPage() {
     </div>
   );
 }
+

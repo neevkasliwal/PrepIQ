@@ -108,6 +108,8 @@ export interface QuestionItem {
   stepByStepSolution: string[];
   explanationLatex?: string;
   provenance: QuestionProvenance;
+  source?: "pyq" | "ai";
+  sourceUrl?: string;
   parentPyqId?: string;
   sourceDocumentId?: string;
   sourcePage?: number;
@@ -117,6 +119,11 @@ export interface QuestionItem {
   sourceReference?: string;
   answerKeyReference?: string;
   verificationStatus: VerificationStatus;
+  sourceType?: "MATERIAL_EXTRACTED" | "MATERIAL_ADAPTED" | "AI_GENERATED" | "OFFICIAL_PYQ" | string;
+  canonicalSubjectId?: string;
+  chapterName?: string;
+  topicName?: string;
+  sourceChunkId?: string;
   bookmarked?: boolean;
   isDemonstrationSample?: boolean;
 }
@@ -150,18 +157,49 @@ export interface QuestionResponse {
   selectedOptions?: number[];
   numericalInput?: string;
   timeSpentSeconds: number;
+  hiddenTimeSeconds?: number;
+  visitCount?: number;
+  answerChanges?: number;
+  firstAnsweredOffsetSec?: number;
+  lastAnsweredOffsetSec?: number;
+  wasMarkedForReview?: boolean;
   isCorrect?: boolean;
   scoreAwarded?: number;
+}
+
+export interface SubjectMovementEntry {
+  subjectId: string;
+  subjectName: string;
+  color?: string;
+  enteredAtSec: number;
+  exitedAtSec: number;
+  timeSpentSeconds: number;
+  questionsAnsweredCount: number;
+  isRevisit: boolean;
 }
 
 export interface TestAttempt {
   id: string;
   testId: string;
   testTitle: string;
+  testType?: string;
   examId: ExamId;
+  isCbtMode?: boolean;
+  submissionType?: "MANUAL" | "TIMER_EXPIRY" | "VIOLATION_AUTO_SUBMIT" | string;
+  isQualifying?: boolean;
+  markingScheme?: {
+    examId?: string;
+    positive?: number;
+    negative?: number;
+    tolerance?: number;
+    subjectOverrides?: Record<string, { positive: number; negative: number; tolerance?: number }>;
+  };
   startedAt: string;
   submittedAt: string;
+  plannedDurationSeconds?: number;
   durationSeconds: number;
+  activeTimeSeconds?: number;
+  hiddenTimeSeconds?: number;
   totalQuestions: number;
   attemptedCount: number;
   correctCount: number;
@@ -186,7 +224,163 @@ export interface TestAttempt {
   >;
 }
 
-export type DocumentProcessingStatus = "UPLOADED" | "PROCESSING" | "COMPLETED" | "FAILED";
+export interface AttemptAnalysisSubject {
+  subjectId: string;
+  subjectName: string;
+  color: string;
+  totalQuestions: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  score: number;
+  maxScore: number;
+  positiveScore: number;
+  negativeScore: number;
+  accuracy: number;
+  timeSpentSeconds: number;
+  hiddenTimeSeconds: number;
+  perfect: number;
+  confused: number;
+  overtime: number;
+  wasted: number;
+  fastIncorrect: number;
+}
+
+export interface AttemptAnalysisChapter {
+  chapterId: string;
+  chapterName: string;
+  subjectId: string;
+  subjectName: string;
+  totalQuestions: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  score: number;
+  maxScore: number;
+  accuracy: number;
+  timeSpentSeconds: number;
+}
+
+export interface AttemptAnalysisDifficultyBucket {
+  total: number;
+  attempted: number;
+  correct: number;
+  incorrect: number;
+  unattempted: number;
+  accuracy: number | null;
+  timeSpentSeconds: number;
+}
+
+export interface AttemptAnalysisQuestion {
+  questionNumber: number;
+  questionId: string;
+  subjectId: string;
+  subject: string;
+  chapterId: string;
+  chapter: string;
+  questionType: string;
+  difficulty: string;
+  statement: string;
+  options: { id?: string; index: number; label: string; text: string; textLatex?: string }[];
+  status: string;
+  outcome: "CORRECT" | "INCORRECT" | "UNATTEMPTED";
+  isAttempted: boolean;
+  isCorrect: boolean;
+  marksPositive: number;
+  marksNegative: number;
+  scoreAwarded: number;
+  studentAnswer: string;
+  correctAnswer: string;
+  timeTakenSeconds: number;
+  hiddenTimeSeconds: number;
+  visitCount: number;
+  answerChanges: number;
+  attemptCategory: "PERFECT" | "CONFUSED" | "OVERTIME" | "WASTED" | "FAST_INCORRECT" | "UNATTEMPTED";
+  wasMarkedForReview: boolean;
+  solution: string[];
+}
+
+export interface AttemptAnalysisSummary {
+  attemptId: string;
+  testId: string;
+  testTitle: string;
+  examId: string;
+  examName: string;
+  testType: string;
+  submissionType: "MANUAL" | "TIMER_EXPIRY" | string;
+  startedAt: string;
+  submittedAt: string;
+  plannedDurationSeconds: number;
+  elapsedSeconds: number;
+  activeTimeSeconds: number;
+  hiddenTimeSeconds: number;
+  totalQuestions: number;
+  attemptedCount: number;
+  correctCount: number;
+  incorrectCount: number;
+  unattemptedCount: number;
+  markedForReviewCount: number;
+  notVisitedCount: number;
+  totalScore: number;
+  maxScore: number;
+  positiveScore: number;
+  negativeMarksLost: number;
+  accuracyPercentage: number;
+  targetTimePerQuestionSec: number;
+  totalVisits: number;
+  totalAnswerChanges: number;
+  markingScheme: {
+    examId?: string;
+    positive?: number;
+    negative?: number;
+    tolerance?: number;
+    subjectOverrides?: Record<string, { positive: number; negative: number; tolerance?: number }>;
+  };
+  subjectBreakdown: AttemptAnalysisSubject[];
+  chapterBreakdown: AttemptAnalysisChapter[];
+  difficultyBreakdown: Record<"EASY" | "MODERATE" | "TOUGH", AttemptAnalysisDifficultyBucket>;
+  timeQuality: {
+    timeCorrectSeconds: number;
+    timeIncorrectSeconds: number;
+    timeUnattemptedSeconds: number;
+    pctCorrect: number;
+    pctIncorrect: number;
+    pctUnattempted: number;
+    hasTimelineData: boolean;
+    intervals: { interval: string; correct: number; incorrect: number; total: number }[];
+  };
+  attemptQuality: {
+    perfect: number;
+    confused: number;
+    overtime: number;
+    wasted: number;
+    fastIncorrect: number;
+    targetTimePerQuestionSec: number;
+    subjectWise: {
+      subjectId: string;
+      subjectName: string;
+      color: string;
+      attempted: number;
+      perfect: number;
+      confused: number;
+      overtime: number;
+      wasted: number;
+      fastIncorrect: number;
+    }[];
+  };
+  subjectMovement: SubjectMovementEntry[];
+  computedAt: string;
+}
+
+export interface LatestAttemptAnalysisResponse {
+  hasQualifyingAttempt: boolean;
+  summary: AttemptAnalysisSummary | null;
+  questions: AttemptAnalysisQuestion[];
+}
+
+export type DocumentProcessingStatus = "UPLOADING" | "UPLOADED" | "PROCESSING" | "COMPLETED" | "FAILED";
 
 export interface ExtractedChapter {
   id: string;
@@ -194,6 +388,24 @@ export interface ExtractedChapter {
   topicCount: number;
   keyConcepts: string[];
   estimatedQuestions: number;
+}
+
+export interface ExtractedTopic {
+  id: string;
+  chapterId: string;
+  name: string;
+  pageNumber: number;
+}
+
+export interface DocumentChunkItem {
+  id: string;
+  documentId: string;
+  chapterTitle: string;
+  topicName: string;
+  pageNumber: number;
+  chunkIndex: number;
+  text: string;
+  isMcqBlock: boolean;
 }
 
 export interface UploadedDocument {
@@ -207,7 +419,16 @@ export interface UploadedDocument {
   processingProgress: number;
   examId: ExamId;
   subjectId: string;
+  canonicalSubjectId?: string;
+  subjectName?: string;
+  compatibleExamIds?: ExamId[];
+  sha256Hash?: string;
+  pageCount?: number;
+  ocrUsed?: boolean;
+  errorMessage?: string;
+  chunkCount?: number;
   extractedChapters: ExtractedChapter[];
+  extractedTopics?: ExtractedTopic[];
   sourceNotes?: string;
   isDemoSample?: boolean;
 }
@@ -231,19 +452,6 @@ export interface ExamReference {
   chapterId?: string;
   description: string;
   isOfficial: boolean;
-}
-
-export interface FormulaCard {
-  id: string;
-  name: string;
-  formulaLatex: string;
-  explanation: string;
-  variableDefinitions: { symbol: string; meaning: string }[];
-  subjectId: string;
-  chapterId: string;
-  topicId: string;
-  relatedQuestionIds: string[];
-  isBookmarked?: boolean;
 }
 
 export interface BookmarkItem {
