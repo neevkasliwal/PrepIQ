@@ -1,5 +1,5 @@
-from typing import List, Dict, Any
-from fastapi import APIRouter, Depends
+from typing import List, Dict, Any, Optional
+from fastapi import APIRouter, Body, Depends
 from sqlalchemy.orm import Session
 from backend.app.core.database import get_db
 from backend.app.core.dependencies import get_current_user_optional
@@ -8,11 +8,13 @@ from backend.app.schemas.entities import (
     TestAttemptSchema,
     ProtectedQuestionSchema,
     SaveResponseRequest,
+    StartAttemptRequest,
     SubmitAttemptRequest
 )
 from backend.app.services.cbt_service import (
     start_attempt,
     get_protected_questions,
+    get_attempt_state,
     save_response,
     submit_attempt,
     get_attempt_result,
@@ -25,11 +27,27 @@ router = APIRouter(tags=["CBT Engine & Attempts"])
 @router.post("/tests/{test_id}/start")
 def start_test_attempt(
     test_id: str,
+    req: Optional[StartAttemptRequest] = Body(default=None),
     user: User = Depends(get_current_user_optional),
     db: Session = Depends(get_db)
 ):
     user_id = user.id if user else "user-aarav-sharma"
-    return start_attempt(db, test_id, user_id)
+    return start_attempt(
+        db,
+        test_id,
+        user_id,
+        is_cbt_mode=(req.isCbtMode if req is not None else True),
+        test_snapshot=(req.testSnapshot if req is not None else None),
+    )
+
+@router.get("/attempts/{attempt_id}/state")
+def get_cbt_attempt_state(
+    attempt_id: str,
+    user: User = Depends(get_current_user_optional),
+    db: Session = Depends(get_db)
+):
+    user_id = user.id if user else "user-aarav-sharma"
+    return get_attempt_state(db, attempt_id, user_id)
 
 @router.get("/attempts/{attempt_id}/questions", response_model=List[ProtectedQuestionSchema])
 def get_cbt_questions(

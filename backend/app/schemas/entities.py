@@ -248,16 +248,45 @@ class QuestionResponseSchema(BaseModel):
     selectedOption: Optional[int] = None
     selectedOptions: Optional[List[int]] = None
     numericalInput: Optional[str] = None
-    timeSpentSeconds: int = 0
+    timeSpentSeconds: float = 0
+    hiddenTimeSeconds: Optional[float] = None
+    visitCount: Optional[int] = None
+    answerChanges: Optional[int] = None
+    firstAnsweredOffsetSec: Optional[int] = None
+    lastAnsweredOffsetSec: Optional[int] = None
+    wasMarkedForReview: Optional[bool] = None
     isCorrect: Optional[bool] = None
     scoreAwarded: Optional[float] = None
+
+class SubjectMovementEntrySchema(BaseModel):
+    subjectId: str
+    subjectName: str
+    color: Optional[str] = None
+    enteredAtSec: float = 0
+    exitedAtSec: float = 0
+    timeSpentSeconds: float = 0
+    questionsAnsweredCount: int = 0
+    isRevisit: bool = False
+
+class StartAttemptRequest(BaseModel):
+    isCbtMode: bool = True
+    testSnapshot: Optional[Dict[str, Any]] = None
 
 class SaveResponseRequest(BaseModel):
     state: str
     selectedOption: Optional[int] = None
     selectedOptions: Optional[List[int]] = None
     numericalInput: Optional[str] = None
-    timeSpentSeconds: int = 0
+    timeSpentSeconds: float = 0
+    hiddenTimeSeconds: Optional[float] = None
+    visitCount: Optional[int] = None
+    answerChanges: Optional[int] = None
+    firstAnsweredOffsetSec: Optional[int] = None
+    lastAnsweredOffsetSec: Optional[int] = None
+    wasMarkedForReview: Optional[bool] = None
+    activeTimeSeconds: Optional[float] = None
+    attemptHiddenTimeSeconds: Optional[float] = None
+    subjectMovement: Optional[List[SubjectMovementEntrySchema]] = None
 
 class SubjectScoreSchema(BaseModel):
     subjectName: str
@@ -272,10 +301,18 @@ class TestAttemptSchema(BaseModel):
     id: str
     testId: str
     testTitle: str
+    testType: Optional[str] = None
     examId: str
+    isCbtMode: Optional[bool] = True
+    submissionType: Optional[str] = None
+    isQualifying: Optional[bool] = False
+    markingScheme: Optional[Dict[str, Any]] = None
     startedAt: str
     submittedAt: str
+    plannedDurationSeconds: Optional[int] = 0
     durationSeconds: int
+    activeTimeSeconds: Optional[float] = 0.0
+    hiddenTimeSeconds: Optional[float] = 0.0
     totalQuestions: int
     attemptedCount: int
     correctCount: int
@@ -290,6 +327,10 @@ class TestAttemptSchema(BaseModel):
 
 class SubmitAttemptRequest(BaseModel):
     force: bool = False
+    submissionType: Literal["MANUAL", "TIMER_EXPIRY", "VIOLATION_AUTO_SUBMIT"] = "MANUAL"
+    activeTimeSeconds: Optional[float] = None
+    hiddenTimeSeconds: Optional[float] = None
+    subjectMovement: Optional[List[SubjectMovementEntrySchema]] = None
     responses: Optional[Dict[str, QuestionResponseSchema]] = None
 
 # ----------------- Documents -----------------

@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import (
-    Column, String, Integer, Float, Boolean, Text, ForeignKey, JSON, DateTime
+    Column, String, Integer, Float, Boolean, Text, ForeignKey, JSON, DateTime, UniqueConstraint
 )
 from sqlalchemy.orm import relationship
 from backend.app.core.database import Base
@@ -322,10 +322,20 @@ class TestAttempt(Base):
     user_id = Column(String(64), ForeignKey("users.id"), nullable=False)
     test_id = Column(String(64), ForeignKey("tests.id"), nullable=False)
     test_title = Column(String(255), nullable=False)
+    test_type = Column(String(64), default="CUSTOM_PRACTICE")  # FULL_LENGTH, PYQ_PAPER, CHAPTER_WISE, CUSTOM_PRACTICE
     exam_id = Column(String(64), nullable=False)
+    is_cbt_mode = Column(Boolean, default=True)
+    submission_type = Column(String(32), nullable=True)  # MANUAL | TIMER_EXPIRY
+    marking_scheme = Column(JSON, default=dict)  # Snapshot of exam marking rules at start
     started_at = Column(String(64), nullable=False)
     submitted_at = Column(String(64), nullable=False)
+    planned_duration_seconds = Column(Integer, default=0)
     duration_seconds = Column(Integer, default=0)
+    active_time_seconds = Column(Float, default=0.0)
+    hidden_time_seconds = Column(Float, default=0.0)
+    last_question_id = Column(String(64), nullable=True)
+    last_heartbeat_at = Column(String(64), nullable=True)
+    subject_movement = Column(JSON, default=list)
     total_questions = Column(Integer, default=0)
     attempted_count = Column(Integer, default=0)
     correct_count = Column(Integer, default=0)
@@ -338,9 +348,130 @@ class TestAttempt(Base):
     responses = Column(JSON, default=dict)  # Record<questionId, QuestionResponse>
     subject_wise_score = Column(JSON, default=dict)
     is_submitted = Column(Boolean, default=True)
+    is_qualifying = Column(Boolean, default=False, index=True)
 
     user = relationship("User", back_populates="attempts")
     test = relationship("Test", back_populates="attempts")
+    question_records = relationship(
+        "AttemptQuestionRecord",
+        back_populates="attempt",
+        cascade="all, delete-orphan",
+    )
+    summary = relationship(
+        "AttemptSummary",
+        back_populates="attempt",
+        uselist=False,
+        cascade="all, delete-orphan",
+    )
+
+
+class AttemptQuestionRecord(Base):
+    """
+    Immutable raw per-question record for a CBT test attempt.
+    Stores both the captured student interaction telemetry AND a snapshot of
+    the question's key, marks, subject, chapter, difficulty, and solution so
+    later question edits never alter historical attempt results.
+    """
+    __tablename__ = "attempt_question_records"
+    __table_args__ = (
+        UniqueConstraint("attempt_id", "question_id", name="uq_attempt_question"),
+    )
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    attempt_id = Column(String(64), ForeignKey("test_attempts.id", ondelete="CASCADE"), nullable=False, index=True)
+    question_id = Column(String(64), nullable=False, index=True)
+    question_order = Column(Integer, default=0)
+
+    # Snapshotted question metadata (immune to later edits)
+    subject_id = Column(String(64), nullable=False)
+    subject_name = Column(String(128), nullable=False)
+    chapter_id = Column(String(64), default="")
+    chapter_name = Column(String(255), default="")
+    question_type = Column(String(32), default="SINGLE_CORRECT")
+    difficulty = Column(String(32), default="MEDIUM")
+    statement = Column(Text, default="")
+    options_snapshot = Column(JSON, default=list)
+    correct_option = Column(Integer, nullable=True)
+    correct_options = Column(JSON, nullable=True)
+    numerical_answer = Column(Float, nullable=True)
+    numerical_tolerance = Column(Float, default=0.05)
+    correct_answer_display = Column(String(255), default="")
+    marks_positive = Column(Float, default=4.0)
+    marks_negative = Column(Float, default=1.0)
+    solution_steps = Column(JSON, default=list)
+
+    # Captured student interaction telemetry
+    status = Column(String(32), default="NOT_VISITED")  # NOT_VISITED | NOT_ANSWERED | ANSWERED | MARKED_FOR_REVIEW | ANSWERED_AND_MARKED
+    selected_option = Column(Integer, nullable=True)
+    selected_options = Column(JSON, nullable=True)
+    numerical_input = Column(String(64), nullable=True)
+    selected_answer_display = Column(String(255), default="")
+    total_time_seconds = Column(Float, default=0.0)
+    hidden_time_seconds = Column(Float, default=0.0)
+    visit_count = Column(Integer, default=0)
+    answer_changes = Column(Integer, default=0)
+    first_answered_offset_sec = Column(Integer, nullable=True)
+    last_answered_offset_sec = Column(Integer, nullable=True)
+    was_marked_for_review = Column(Boolean, default=False)
+
+    # Evaluated outcome (computed once on submission from snapshot)
+    is_attempted = Column(Boolean, default=False)
+    is_correct = Column(Boolean, default=False)
+    outcome = Column(String(24), default="UNATTEMPTED")  # CORRECT | INCORRECT | UNATTEMPTED
+    score_awarded = Column(Float, default=0.0)
+    attempt_category = Column(String(24), default="UNATTEMPTED")  # PERFECT | CONFUSED | OVERTIME | WASTED | FAST_INCORRECT | UNATTEMPTED
+    updated_at = Column(String(64), nullable=True)
+
+    attempt = relationship("TestAttempt", back_populates="question_records")
+
+
+class AttemptSummary(Base):
+    """
+    Computed analytics summary for a submitted attempt, stored separately from
+    raw per-question records and linked by unique attempt_id.
+    """
+    __tablename__ = "attempt_summaries"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    attempt_id = Column(String(64), ForeignKey("test_attempts.id", ondelete="CASCADE"), unique=True, nullable=False, index=True)
+    user_id = Column(String(64), nullable=False, index=True)
+    test_id = Column(String(64), nullable=False)
+    test_title = Column(String(255), nullable=False)
+    exam_id = Column(String(64), nullable=False)
+    exam_name = Column(String(255), nullable=False)
+    test_type = Column(String(64), nullable=False)
+    submission_type = Column(String(32), nullable=False)  # MANUAL | TIMER_EXPIRY
+    started_at = Column(String(64), nullable=False)
+    submitted_at = Column(String(64), nullable=False, index=True)
+    planned_duration_seconds = Column(Integer, default=0)
+    elapsed_seconds = Column(Integer, default=0)
+    active_time_seconds = Column(Float, default=0.0)
+    hidden_time_seconds = Column(Float, default=0.0)
+    total_questions = Column(Integer, default=0)
+    attempted_count = Column(Integer, default=0)
+    correct_count = Column(Integer, default=0)
+    incorrect_count = Column(Integer, default=0)
+    unattempted_count = Column(Integer, default=0)
+    marked_for_review_count = Column(Integer, default=0)
+    not_visited_count = Column(Integer, default=0)
+    total_score = Column(Float, default=0.0)
+    max_score = Column(Float, default=0.0)
+    positive_score = Column(Float, default=0.0)
+    negative_marks_lost = Column(Float, default=0.0)
+    accuracy_percentage = Column(Float, default=0.0)
+    target_time_per_question_sec = Column(Float, default=0.0)
+    total_visits = Column(Integer, default=0)
+    total_answer_changes = Column(Integer, default=0)
+    marking_scheme = Column(JSON, default=dict)
+    subject_breakdown = Column(JSON, default=list)
+    chapter_breakdown = Column(JSON, default=list)
+    difficulty_breakdown = Column(JSON, default=dict)
+    time_quality = Column(JSON, default=dict)
+    attempt_quality = Column(JSON, default=dict)
+    subject_movement = Column(JSON, default=list)
+    computed_at = Column(String(64), nullable=False)
+
+    attempt = relationship("TestAttempt", back_populates="summary")
 
 
 class Notebook(Base):

@@ -10,7 +10,8 @@ import {
   Notebook,
   BookmarkItem,
   ChatMessage,
-  ExamId
+  ExamId,
+  LatestAttemptAnalysisResponse
 } from "@/types";
 
 import { DEFAULT_DEMO_USER } from "@/mocks/users";
@@ -298,11 +299,29 @@ export const testService = {
 };
 
 export const attemptService = {
-  startAttempt: async (testId: string): Promise<{ attemptId: string }> => {
-    return apiFetch<{ attemptId: string }>(`/tests/${testId}/start`, {
+  startAttempt: async (
+    testId: string,
+    payload?: { isCbtMode?: boolean; testSnapshot?: any }
+  ): Promise<{
+    attemptId: string;
+    testId: string;
+    testTitle: string;
+    testType: string;
+    examId: string;
+    isCbtMode: boolean;
+    startedAt: string;
+    durationMinutes: number;
+    plannedDurationSeconds: number;
+    totalQuestions: number;
+    markingScheme: any;
+  }> => {
+    return apiFetch(`/tests/${testId}/start`, {
       method: "POST",
-      mockFallback: () => ({ attemptId: `att-${Date.now()}` })
+      body: payload || { isCbtMode: true },
     });
+  },
+  getState: async (attemptId: string): Promise<any> => {
+    return apiFetch<any>(`/attempts/${attemptId}/state`);
   },
   getQuestions: async (attemptId: string): Promise<any[]> => {
     return apiFetch<any[]>(`/attempts/${attemptId}/questions`, {
@@ -313,14 +332,12 @@ export const attemptService = {
     return apiFetch<void>(`/attempts/${attemptId}/responses/${questionId}`, {
       method: "PUT",
       body: data,
-      mockFallback: () => {}
     });
   },
   submitAttempt: async (attemptId: string, data?: any): Promise<TestAttempt> => {
     return apiFetch<TestAttempt>(`/attempts/${attemptId}/submit`, {
       method: "POST",
-      body: data || { force: true },
-      mockFallback: () => MOCK_TEST_ATTEMPTS[0]
+      body: data || { force: true, submissionType: "MANUAL" },
     });
   },
   getAttempts: async (): Promise<TestAttempt[]> => {
@@ -345,6 +362,9 @@ export const attemptService = {
 
 // 7. Analytics Service
 export const analyticsService = {
+  getLatestQualifyingAttempt: async (): Promise<LatestAttemptAnalysisResponse> => {
+    return apiFetch<LatestAttemptAnalysisResponse>("/analytics/latest-attempt");
+  },
   getOverview: async () => {
     return apiFetch("/analytics/overview", {
       mockFallback: () => ({

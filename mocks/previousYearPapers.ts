@@ -91,7 +91,7 @@ export const OFFICIAL_PYQ_PAPERS: Record<ExamId, OfficialPYQPaper[]> = {
         MOCK_GENERATED_QUESTIONS[3],
         MOCK_PYQS[4],
         MOCK_PYQS[3],
-        MOCK_GENERATED_QUESTIONS[5],
+        MOCK_GENERATED_QUESTIONS[4],
         MOCK_PYQS[6],
         MOCK_PYQS[5],
         MOCK_GENERATED_QUESTIONS[1]
@@ -137,12 +137,12 @@ export const OFFICIAL_PYQ_PAPERS: Record<ExamId, OfficialPYQPaper[]> = {
           difficulty: "HARD",
           statement: "A uniform disk of mass $M$ and radius $R$ is placed horizontally on a frictionless table. A bullet of mass $m = M/4$ traveling with velocity $v_0$ strikes the disk tangentially and sticks to it. The angular velocity of the combined system immediately after collision is:",
           options: [
-            { id: "o1", index: 0, label: "A", text: "$\\frac{2v_0}{3R}$" },
-            { id: "o2", index: 1, label: "B", text: "$\\frac{v_0}{2R}$" },
-            { id: "o3", index: 2, label: "C", text: "$\\frac{4v_0}{5R}$" },
+            { id: "o1", index: 0, label: "A", text: "$\\frac{v_0}{2R}$" },
+            { id: "o2", index: 1, label: "B", text: "$\\frac{4v_0}{5R}$" },
+            { id: "o3", index: 2, label: "C", text: "$\\frac{2v_0}{3R}$" },
             { id: "o4", index: 3, label: "D", text: "$\\frac{v_0}{R}$" }
           ],
-          correctOption: 0,
+          correctOption: 2,
           stepByStepSolution: [
             "Conserve angular momentum about the center of mass of the combined system.",
             "Initial angular momentum $L_i = m v_0 R = \\frac{M}{4} v_0 R$.",
@@ -225,12 +225,12 @@ export const OFFICIAL_PYQ_PAPERS: Record<ExamId, OfficialPYQPaper[]> = {
           difficulty: "EASY",
           statement: "A car of mass $1000\\text{ kg}$ is moving with a velocity of $72\\text{ km/h}$. The braking force required to bring it to rest in $50\\text{ m}$ is:",
           options: [
-            { id: "o1", index: 0, label: "A", text: "$4000\\text{ N}$" },
-            { id: "o2", index: 1, label: "B", text: "$2000\\text{ N}$" },
+            { id: "o1", index: 0, label: "A", text: "$2000\\text{ N}$" },
+            { id: "o2", index: 1, label: "B", text: "$4000\\text{ N}$" },
             { id: "o3", index: 2, label: "C", text: "$1000\\text{ N}$" },
             { id: "o4", index: 3, label: "D", text: "$8000\\text{ N}$" }
           ],
-          correctOption: 0,
+          correctOption: 1,
           stepByStepSolution: [
             "$v = 72\\text{ km/h} = 72 \\times \\frac{5}{18} = 20\\text{ m/s}$.",
             "Using $v^2 - u^2 = 2as \\implies 0 - 20^2 = 2 a (50) \\implies a = -4\\text{ m/s}^2$.",
@@ -311,12 +311,12 @@ export const OFFICIAL_PYQ_PAPERS: Record<ExamId, OfficialPYQPaper[]> = {
           difficulty: "MEDIUM",
           statement: "If $A = \\begin{bmatrix} 2 & 3 \\\\ 1 & 2 \\end{bmatrix}$, then the value of $A^2 - 4A$ is:",
           options: [
-            { id: "o1", index: 0, label: "A", text: "$-I$" },
-            { id: "o2", index: 1, label: "B", text: "$I$" },
-            { id: "o3", index: 2, label: "C", text: "$2I$" },
-            { id: "o4", index: 3, label: "D", text: "$O$ (Zero Matrix)" }
+            { id: "o1", index: 0, label: "A", text: "$I$" },
+            { id: "o2", index: 1, label: "B", text: "$2I$" },
+            { id: "o3", index: 2, label: "C", text: "$O$ (Zero Matrix)" },
+            { id: "o4", index: 3, label: "D", text: "$-I$" }
           ],
-          correctOption: 0,
+          correctOption: 3,
           stepByStepSolution: [
             "Characteristic equation of $2 \\times 2$ matrix: $\\lambda^2 - \\text{tr}(A)\\lambda + |A| = 0$.",
             "Trace $\\text{tr}(A) = 2 + 2 = 4$.",
@@ -398,12 +398,12 @@ export const OFFICIAL_PYQ_PAPERS: Record<ExamId, OfficialPYQPaper[]> = {
           difficulty: "MEDIUM",
           statement: "Consider a connected undirected graph $G = (V, E)$ with $n$ vertices and $m$ edges where weights of all edges are distinct. Which of the following is TRUE?",
           options: [
-            { id: "o1", index: 0, label: "A", text: "$G$ has a unique Minimum Spanning Tree (MST)." },
-            { id: "o2", index: 1, label: "B", text: "$G$ may have multiple MSTs." },
+            { id: "o1", index: 0, label: "A", text: "$G$ may have multiple MSTs." },
+            { id: "o2", index: 1, label: "B", text: "$G$ has a unique Minimum Spanning Tree (MST)." },
             { id: "o3", index: 2, label: "C", text: "The second shortest path is always unique." },
             { id: "o4", index: 3, label: "D", text: "Dijkstra's algorithm cannot be used on $G$." }
           ],
-          correctOption: 0,
+          correctOption: 1,
           stepByStepSolution: [
             "If all edge weights in a connected graph are strictly distinct, the Minimum Spanning Tree (MST) is always unique.",
             "This can be proven by contradiction using the Cut Property of MSTs."

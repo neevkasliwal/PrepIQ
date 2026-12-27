@@ -119,10 +119,86 @@ export default function TestsPage() {
     [selectedExamId, selectedSubjectId]
   );
 
-  // Retrieve the 2 official previous year papers for the selected exam
-  const currentExamPYQPapers: OfficialPYQPaper[] = useMemo(() => {
-    return OFFICIAL_PYQ_PAPERS[selectedExamId] || OFFICIAL_PYQ_PAPERS["jee-main"];
+  // Full-length CBT papers loaded from backend API
+  const [backendFullTests, setBackendFullTests] = useState<Test[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    testService
+      .getTests(selectedExamId)
+      .then((list) => {
+        if (!active || !Array.isArray(list)) return;
+        const seenTitles = new Set<string>();
+        const fullOnly = list.filter((t) => {
+          const ok =
+            (t.testType === "FULL_LENGTH" || t.testType === "PYQ_PAPER") &&
+            Array.isArray(t.questions) &&
+            t.questions.length > 0;
+          if (!ok) return false;
+          const key = `${t.examId}::${(t.title || "").trim().toLowerCase()}`;
+          if (seenTitles.has(key)) return false;
+          seenTitles.add(key);
+          return true;
+        });
+        setBackendFullTests(fullOnly);
+      })
+      .catch(() => {
+        if (active) setBackendFullTests([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [selectedExamId]);
+
+  // Retrieve full-length papers (prefer real backend full-length CBTs, fallback to static catalog)
+  const currentExamPYQPapers: OfficialPYQPaper[] = useMemo(() => {
+    if (backendFullTests.length > 0) {
+      return backendFullTests.map((t) => {
+        const subCounts = new Map<string, { name: string; count: number; marks: number }>();
+        (t.questions || []).forEach((q) => {
+          const sid = q.subjectId || "general";
+          const sObj = SUBJECTS.find((s) => s.id === sid);
+          const sName =
+            sObj?.name ||
+            (sid.includes("phy") ? "Physics" : sid.includes("chem") ? "Chemistry" : sid.includes("math") ? "Mathematics" : sid);
+          const mark = getExamMarking(t.examId, sid).positive;
+          const prev = subCounts.get(sid) || { name: sName, count: 0, marks: 0 };
+          subCounts.set(sid, {
+            name: prev.name,
+            count: prev.count + 1,
+            marks: prev.marks + mark,
+          });
+        });
+        const scheme = getExamMarking(t.examId);
+        return {
+          id: t.id,
+          examId: t.examId,
+          examName: t.examId.toUpperCase(),
+          authority: t.testType === "PYQ_PAPER" ? "Official PYQ Pattern" : "PrepIQ Full-Length Mock",
+          title: t.title,
+          year: new Date(t.createdAt || Date.now()).getFullYear() || 2025,
+          sessionOrShift: t.testType === "PYQ_PAPER" ? "Full PYQ Paper" : "Full Syllabus CBT",
+          durationMinutes: t.durationMinutes,
+          totalMarks: t.totalMarks,
+          totalQuestions: t.questions.length,
+          markingScheme: `+${scheme.positive.toFixed(2)} for Correct / -${scheme.negative.toFixed(2)} for Incorrect`,
+          subjects: Array.from(subCounts.values()).map((v) => ({
+            name: v.name,
+            questionsCount: v.count,
+            marks: v.marks,
+          })),
+          description: t.description,
+          instructions: [
+            `Contains ${t.questions.length} questions across ${subCounts.size} subject(s) in authentic CBT mode.`,
+            `Correct answer awards +${scheme.positive}; incorrect answer incurs -${scheme.negative}.`,
+            "Timer, question visits, answer changes, and hidden-tab time are tracked automatically.",
+          ],
+          questions: t.questions,
+        };
+      });
+    }
+    return OFFICIAL_PYQ_PAPERS[selectedExamId] || OFFICIAL_PYQ_PAPERS["jee-main"];
+  }, [backendFullTests, selectedExamId]);
 
   // Chapter-wise & Custom tests
   const chapterAndCustomTests = useMemo(() => {
@@ -330,9 +406,9 @@ export default function TestsPage() {
             }`}
           >
             <Award className="w-4 h-4" />
-            <span>Complete Previous Year Papers (Full Mocks)</span>
+            <span>Full-Length CBTs & PYQ Papers</span>
             <span className="w-5 h-5 rounded-full bg-[rgba(37,25,19,0.15)] text-[11px] flex items-center justify-center tabular-nums">
-              2
+              {currentExamPYQPapers.length}
             </span>
           </button>
 
@@ -365,9 +441,9 @@ export default function TestsPage() {
             <div className="flex items-center gap-2">
               <ShieldCheck className="w-4 h-4 text-[#C8E89E] shrink-0" />
               <span>
-                Showing <strong>2 Official Complete Previous Year Papers</strong> for{" "}
+                Showing <strong>{currentExamPYQPapers.length} Full-Length CBT Paper(s)</strong> for{" "}
                 <strong className="text-[#FFD47C]">{examDisplayNames[selectedExamId]}</strong>.
-                Each paper strictly preserves the genuine examination duration, marking rules, and question format.
+                Each paper preserves the official examination duration, marking rules, and question format.
               </span>
             </div>
             <span className="text-[11px] text-[#C8E89E] font-medium">
