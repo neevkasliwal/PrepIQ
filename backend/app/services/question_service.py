@@ -481,7 +481,7 @@ def generate_grounded_questions(
             question_type=q_type,
             chapter_name=chapter_name,
             topic_name=topic_name,
-            needed=max(1, min(req.count, 10)),
+            needed=max(1, min(req.count, 25)),
             existing_norms=[normalize_question_text(s) for s in existing_stmts if s],
         )
     except ValueError as exc:
